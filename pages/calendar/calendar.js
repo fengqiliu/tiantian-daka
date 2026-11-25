@@ -4,6 +4,7 @@ const C = require('../../utils/checkin');
 const D = require('../../utils/date');
 const CTX = require('../../utils/context');
 const MK = require('../../utils/makeup');
+const DP = require('../../utils/day-practice');
 
 Page({
   data: {
@@ -16,6 +17,7 @@ Page({
     selectedDate: '',
     selectedLabel: '',
     dayRecords: [],
+    dayPractice: [], // 当天练习：今日一练 / 口算 / 小卷 / 错题复习
     canNext: false,
     makeup: null, // 补打卡区：{ date, remaining, tasks[] }；不可补时为 null
   },
@@ -80,7 +82,7 @@ Page({
         makeup: !!r.makeup,
       };
     });
-    this.setData({ selectedLabel: date ? D.dateLabel(date) : '', dayRecords, makeup: this.makeupView(s, date) });
+    this.setData({ selectedLabel: date ? D.dateLabel(date) : '', dayRecords, dayPractice: DP.dayPractice(s, date), makeup: this.makeupView(s, date) });
   },
 
   // 补打卡区：仅孩子端、仅昨天/前天、有没打卡的任务时显示

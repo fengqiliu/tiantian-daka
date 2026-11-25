@@ -63,3 +63,7 @@
 .mk-tip { margin: 8rpx 0 12rpx; }
 .mk-task { padding: 18rpx 0; border-top: 1rpx solid #F3EDE2; font-size: 28rpx; }
 .mk-task.off { opacity: 0.4; }
+
+.dp-row { padding: 14rpx 0; border-top: 1rpx solid #F3EDE2; }
+.dp-row:first-of-type { border-top: 0; }
+.dp-emoji { width: 56rpx; font-size: 32rpx; }

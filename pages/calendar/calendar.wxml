@@ -52,6 +52,15 @@
     <view class="dr-stars">⭐{{item.stars}}</view>
   </view>
 
+  <view class="card dp" wx:if="{{dayPractice.length}}">
+    <view class="h2">✏️ 当天练习</view>
+    <view wx:for="{{dayPractice}}" wx:key="key" class="dp-row row">
+      <view class="dp-emoji">{{item.emoji}}</view>
+      <view class="flex1">{{item.name}}</view>
+      <text class="muted">{{item.detail}}</text>
+    </view>
+  </view>
+
   <view class="card mk" wx:if="{{makeup}}">
     <view class="row">
       <view class="h2 flex1">📝 补打卡</view>

@@ -197,6 +197,23 @@ t('日历：昨天出现补卡区；补卡要家长确认，记 1⭐ 并标「�
   assert(cal.data.dayRecords.some(r => r.makeup));
   assert.strictEqual(cal.data.makeup.remaining, 1);
 });
+t('日历：选中的那天显示当天练习（口算 / 小卷）；家长端读孩子同步过来的练习记录', () => {
+  child(1);
+  require('../utils/arithmetic').saveSession({ date: today(), level: 'add10', total: 20, correct: 19 });
+  require('../utils/quiz').saveHistory({ subject: 'math', total: 10, correct: 9, label: '优秀' });
+  let cal = load('pages/calendar/calendar');
+  cal.onShow();
+  assert.deepStrictEqual(cal.data.dayPractice.map(x => x.name + '｜' + x.detail), ['口算｜1 次 · 答对 19/20', '数学小卷｜优秀 · 答对 9/10']);
+  cal.onPickDay(tap({ date: D.addDays(today(), -1) }));
+  assert.deepStrictEqual(cal.data.dayPractice, []);
+  const practice = { drill: store.getDrillHistory(), quiz: store.getQuizHistory() };
+  store.clearAll();
+  store.saveProfile({ role: 'parent', grade: 0, nickname: '妈妈', onboarded: true });
+  store.saveChildData({ role: 'child', grade: 1, nickname: '小豆' }, [], [], practice, null, null);
+  cal = load('pages/calendar/calendar');
+  cal.onShow();
+  assert.strictEqual(cal.data.dayPractice.length, 2, '家长端也能看到孩子当天的练习');
+});
 t('补卡模式绕过日历直接打开：窗口外被拦下', () => {
   child(2);
   const p = load('pages/task-detail/task-detail');

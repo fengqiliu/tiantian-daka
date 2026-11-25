@@ -1575,6 +1575,38 @@ t('古诗推荐：按历史打卡算会背的（拆开同日多首），推荐�
   assert.strictEqual(POEMS.recommend(all, '2026-11-19'), null, '没有日期的记录不算温故');
 });
 
+t('日历当天练习：汇总今日一练 / 口算 / 小卷 / 错题复习，只算这一天', () => {
+  const DP = require('../utils/day-practice');
+  const at = d => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), 19, 30).getTime(); // 本地时间晚上
+  const data = {
+    drillSessions: [
+      { date: '2026-11-20', level: 'add10', total: 20, correct: 18 },
+      { date: '2026-11-20', level: 'add20', total: 10, correct: 9 },
+      { date: '2026-11-19', level: 'add10', total: 20, correct: 20 },
+      { date: '2026-11-20', level: 'add10', total: 0, correct: 0 }, // 没答题的会话不算
+    ],
+    quizHistory: [
+      { subject: 'math', total: 10, correct: 8, label: '良好', at: at('2026-11-20') + 60000 },
+      { subject: 'chinese', total: 10, correct: 10, label: '优秀', at: at('2026-11-20') },
+      { subject: 'math', total: 20, correct: 15, label: '合格', sprint: true, at: at('2026-11-21') },
+      { subject: 'math', total: 5, correct: 4, daily: true, date: '2026-11-20', at: at('2026-11-20') },
+    ],
+    reviewLog: [{ date: '2026-11-20', total: 5, correct: 3 }],
+    dailyLog: ['2026-11-20'],
+  };
+  assert.deepStrictEqual(DP.dayPractice(data, '2026-11-20').map(x => x.name + '｜' + x.detail), [
+    '今日一练｜小卷部分答对 4/5',
+    '口算｜2 次 · 答对 27/30',
+    '语文小卷｜优秀 · 答对 10/10',
+    '数学小卷｜良好 · 答对 8/10',
+    '错题复习｜答对 3/5',
+  ]);
+  assert.deepStrictEqual(DP.dayPractice(data, '2026-11-21').map(x => x.name), ['期末冲刺卷']);
+  assert.deepStrictEqual(DP.dayPractice(data, '2026-11-22'), []);
+  assert.deepStrictEqual(DP.dayPractice({}, '2026-11-20'), [], '旧数据缺字段不报错');
+  assert.deepStrictEqual(DP.dayPractice({ dailyLog: ['2026-11-20'] }, '2026-11-20').map(x => x.detail), ['做完了'], '小卷历史被挤掉时今日一练仍显示');
+});
+
 t('古诗温故：全会背后推荐最久没背的（隔 7 天以上），同一首取最近一次', () => {
   const titles = POEMS.poems.map(p => p.title);
   const recs = [
