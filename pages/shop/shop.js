@@ -13,6 +13,7 @@ Page({
     balance: { earned: 0, spent: 0, balance: 0 },
     rewards: [],
     redemptions: [],
+    wish: null, // 心愿进度（孩子端）
     // 管理表单
     formOpen: false,
     formName: '',
@@ -53,9 +54,12 @@ Page({
       can: bal.balance >= r.cost,
       shortage: Math.max(0, r.cost - bal.balance),
     }));
+    const wish = SHOP.wishProgress(earned);
+    rewards.forEach(r => { r.isWish = !!(wish && wish.reward.id === r.id); });
     this.setData({
       balance: bal,
       rewards,
+      wish,
       redemptions: SHOP.getRedemptions().slice(0, 6).map(rd => ({
         ...rd,
         dateLabel: D.dateLabel(D.formatDate(new Date(rd.at))),
@@ -88,6 +92,15 @@ Page({
         }
       },
     });
+  },
+
+  // 设为心愿 / 取消心愿（同一时间只有一个）
+  onWish(e) {
+    const r = this.data.rewards.find(x => x.id === e.currentTarget.dataset.id);
+    if (!r) return;
+    SHOP.setWish(r.isWish ? '' : r.id);
+    this.refresh();
+    wx.showToast({ title: r.isWish ? '已取消心愿' : '心愿定好啦，加油攒积分！', icon: 'none' });
   },
 
   // ── 家长管理 ──

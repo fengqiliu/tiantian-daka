@@ -68,7 +68,11 @@ Page({
 
     // 奖励小铺（仅孩子端；积分 = 累计星数 − 已兑换）
     const shopBal = SHOP.balance(total);
-    const shopHint = '💰 ' + shopBal.balance + ' 积分可兑换奖品零食';
+    // 有心愿时显示心愿进度
+    const wish = s.readOnly ? null : SHOP.wishProgress(total);
+    const shopHint = wish
+      ? '🌟 心愿「' + wish.reward.name + '」' + (wish.ready ? '可以兑换啦' : '还差 ' + wish.shortage + ' 积分')
+      : '💰 ' + shopBal.balance + ' 积分可兑换奖品零食';
 
     this.setData({
       totalStars: total,

@@ -1446,6 +1446,25 @@ t('奖品管理：上架与下架', () => {
   assert(!SHOP.getRewards().find(x => x.id === added.id), '下架后不再出现');
 });
 
+t('心愿：设一个奖品为心愿，算进度；换到手或下架后心愿清掉', () => {
+  reset();
+  assert.strictEqual(SHOP.wishProgress(100), null, '没设心愿');
+  SHOP.setWish('r-toy'); // 80 积分
+  let w = SHOP.wishProgress(50);
+  assert.deepStrictEqual([w.reward.id, w.have, w.pct, w.shortage, w.ready], ['r-toy', 50, 62, 30, false]);
+  w = SHOP.wishProgress(200);
+  assert.deepStrictEqual([w.have, w.pct, w.shortage, w.ready], [80, 100, 0, true], '超出部分不显示');
+  assert.strictEqual(SHOP.wishProgress(-5).have, 0, '余额为负（撤销星星后）按 0 算');
+  SHOP.redeem(SHOP.getRewards().find(r => r.id === 'r-snack'), 200);
+  assert(SHOP.getWish(), '换别的奖品不影响心愿');
+  SHOP.redeem(SHOP.getWish(), 200);
+  assert.strictEqual(SHOP.getWish(), null, '心愿换到手后清掉');
+  SHOP.setWish('r-book');
+  SHOP.removeReward('r-book');
+  assert.strictEqual(SHOP.getWish(), null, '下架后心愿失效');
+  assert.strictEqual(store.getSettings().bigFont, undefined, '只改 wishId，不动其他设置');
+});
+
 t('积分余额 = 累计星数 − 已兑换', () => {
   reset();
   seedDay('2026-10-05', 3, mustIds('2026-10-05')(3), 2); // 4×2 星 + 日目标 1 = 9

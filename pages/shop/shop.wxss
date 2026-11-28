@@ -58,3 +58,9 @@
 .sp-rd { padding: 12rpx 0; border-bottom: 2rpx solid #FFF9EF; }
 .sp-rd:last-child { border-bottom: none; }
 .sp-foot { text-align: center; padding: 8rpx 48rpx 32rpx; font-size: 22rpx; }
+
+.sp-wish { padding-bottom: 24rpx; }
+.sp-bar { height: 20rpx; border-radius: 10rpx; background: #FFE7C7; margin: 16rpx 0 10rpx; overflow: hidden; }
+.sp-bar-fill { height: 100%; border-radius: 10rpx; background: #FF8A00; }
+.sp-wish-tag { margin-left: 16rpx; padding: 4rpx 8rpx; color: #B4884F; }
+.sp-wish-tag.on { color: #FF8A00; font-weight: 600; }

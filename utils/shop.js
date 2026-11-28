@@ -69,6 +69,7 @@ function redeem(reward, earnedStars) {
     at: Date.now(),
   });
   store.saveRedemptions(list);
+  if ((store.getSettings() || {}).wishId === reward.id) setWish(''); // 心愿换到手了
   return { ok: true, balance: bal.balance - reward.cost };
 }
 
@@ -77,4 +78,27 @@ function removeRedemption(id) {
   store.saveRedemptions(store.getRedemptions().filter(r => r.id !== id));
 }
 
-module.exports = { DEFAULT_REWARDS, getRewards, addReward, removeReward, spentTotal, balance, redeem, getRedemptions, removeRedemption };
+// ── 心愿：孩子从奖品架挑一个想攒的（存在本机设置里，只在孩子手机上用）──
+// 奖品被下架后心愿自动失效
+function getWish() {
+  const id = (store.getSettings() || {}).wishId;
+  return id ? getRewards().find(r => r.id === id) || null : null;
+}
+function setWish(id) {
+  store.saveSettings({ ...(store.getSettings() || {}), wishId: id || '' });
+}
+// 心愿进度：{ reward, have, pct, shortage, ready }；没有心愿返回 null
+function wishProgress(earnedStars) {
+  const reward = getWish();
+  if (!reward) return null;
+  const have = Math.max(0, balance(earnedStars).balance);
+  return {
+    reward,
+    have: Math.min(have, reward.cost),
+    pct: Math.min(100, Math.floor(have * 100 / reward.cost)),
+    shortage: Math.max(0, reward.cost - have),
+    ready: have >= reward.cost,
+  };
+}
+
+module.exports = { DEFAULT_REWARDS, getRewards, addReward, removeReward, spentTotal, balance, redeem, getRedemptions, removeRedemption, getWish, setWish, wishProgress };

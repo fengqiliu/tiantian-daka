@@ -874,6 +874,24 @@ t('孩子兑换：积分足够才能换，换后余额减少', () => {
   assert.strictEqual(SHOP.getRedemptions().length, 1);
   assert.strictEqual(p.data.balance.balance, 50 - cheap.cost);
 });
+t('心愿：孩子在小铺把奖品设为心愿，小铺和成长页显示还差多少；再点取消', () => {
+  child(2);
+  store.saveBadges([{ id: 'streak_100', earnedAt: 1 }]); // 50⭐
+  const p = load('pages/shop/shop');
+  p.onLoad({});
+  assert.strictEqual(p.data.wish, null);
+  p.onWish(tap({ id: 'r-toy' })); // 80 积分
+  assert.deepStrictEqual([p.data.wish.reward.id, p.data.wish.shortage], ['r-toy', 30]);
+  assert.strictEqual(p.data.rewards.filter(r => r.isWish).map(r => r.id).join(), 'r-toy');
+  const g = load('pages/growth/growth');
+  g.onShow();
+  assert.strictEqual(g.data.shopHint, '🌟 心愿「神秘小玩具」还差 30 积分');
+  p.onWish(tap({ id: 'r-cartoon' })); // 换一个心愿：同时只有一个
+  assert.strictEqual(p.data.rewards.filter(r => r.isWish).map(r => r.id).join(), 'r-cartoon');
+  assert.strictEqual(p.data.wish.ready, true);
+  p.onWish(tap({ id: 'r-cartoon' }));
+  assert.strictEqual(p.data.wish, null, '再点一次取消');
+});
 t('奖品管理：从孩子手机「我的 → 奖品管理」进入可以上架（家长在孩子手机上操作）', () => {
   child(2);
   const p = load('pages/shop/shop');
