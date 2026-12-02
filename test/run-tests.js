@@ -383,6 +383,26 @@ t('数据作用域：孩子端读本机，家长端只读孩子缓存', () => {
   assert.strictEqual(s.readOnly, true);
 });
 
+t('数据作用域：孩子端与家长端字段一致（页面不必分角色判断字段是否存在），差异只在登记的例外里', () => {
+  reset();
+  store.saveProfile({ nickname: '小豆', role: 'child', grade: 3 });
+  const childKeys = Object.keys(CTX.scope()).sort();
+  store.saveProfileRaw({ nickname: '家长', role: 'parent', grade: 0, updatedAt: Date.now() });
+  const parentKeys = Object.keys(CTX.scope()).sort();
+  // 例外：conquered 只存孩子本机、不同步；child 是家长端才有的孩子资料
+  const ONLY_CHILD = ['conquered'];
+  const ONLY_PARENT = ['child'];
+  assert.deepStrictEqual(childKeys.filter(k => parentKeys.indexOf(k) < 0), ONLY_CHILD, '孩子端新加的字段家长端也要给（或登记为例外）');
+  assert.deepStrictEqual(parentKeys.filter(k => childKeys.indexOf(k) < 0), ONLY_PARENT);
+  // 数组 / 对象类型两端一致
+  store.saveProfile({ nickname: '小豆', role: 'child', grade: 3 });
+  const c = CTX.scope();
+  store.saveProfileRaw({ nickname: '家长', role: 'parent', grade: 0, updatedAt: Date.now() });
+  const p = CTX.scope();
+  childKeys.filter(k => parentKeys.indexOf(k) > -1 && c[k] && typeof c[k] === 'object')
+    .forEach(k => assert.strictEqual(Array.isArray(p[k]), Array.isArray(c[k]), k + ' 两端类型不一致'));
+});
+
 console.log('— 校历与假期模式 —');
 const CAL = require('../utils/calendar-config');
 

@@ -33,12 +33,12 @@ const KEYS = {
   CHILD_GOALS: 'child_goals',        // 家长端缓存：孩子每周小目标
   CHILD_CARDS: 'child_cards',        // 家长端缓存：孩子的记忆卡进度
   CHILD_OVERRIDES: 'child_overrides', // 家长端缓存：孩子的任务覆盖（自定义任务名、目标、冲刺窗口）
-  FLASHCARDS: 'flashcards',
+  FLASHCARDS: 'flashcards',          // 记忆卡进度：{ [牌组]: { [卡片正面]: { knownCount, lastAt } } }
   ASSIGNMENTS: 'assignments',        // 孩子端：家长布置的练习（云端为准，缓存给首页离线显示）
   CHILD_ASSIGN: 'child_assign',      // 家长端缓存：布置给孩子的练习与结果
   CONQUERED: 'conquered',            // 已攻克的错题：连对 3 次移出错题本时记下（最新在前，≤200）
   DAILY_LOG: 'daily_log',            // 今日一练日志：做过的日期（最新在前，≤400）
-  CHILD_DAILY: 'child_daily',        // 家长端缓存：孩子的今日一练日志          // 记忆卡进度：{ [牌组]: { [卡片正面]: { knownCount, lastAt } } }
+  CHILD_DAILY: 'child_daily',        // 家长端缓存：孩子的今日一练日志
 };
 
 let memory = {};
