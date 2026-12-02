@@ -186,8 +186,8 @@
 | 云函数 | lib 文件 | 用途 |
 | --- | --- | --- |
 | `dailyRemind` | `tasks.js` / `date.js` / `calendar-config.js` | 判定"今天是否全部完成"与客户端清单一致 |
-| `sync` | `history-merge.js` | 练习记录、复习日志、周目标的合并规则 |
-| `family` | `cheer.js` | 留言称呼、常用语、长度与回复表情校验 |
-| `weeklyReport` | `tasks.js` / `date.js` / `calendar-config.js` / `week-brief.js` | 上周摘要与孩子端清单一致、按北京时间取日期 |
+| `sync` | `history-merge.js` / `sanitize.js` | 练习记录、复习日志、周目标的合并规则；入参清洗 |
+| `family` | `cheer.js` / `subjects.js` / `flashcard-decks.js` | 留言校验；布置练习的单元名与牌组名 |
+| `weeklyReport` | `tasks.js` / `date.js` / `calendar-config.js` / `week-brief.js` / `subjects.js` / `mastery.js` | 上周摘要与孩子端清单一致、按北京时间取日期；薄弱单元与家长报告同一规则 |
 
-修改这些源文件后需重跑脚本并重新上传对应云函数；`node scripts/sync-cloud-libs.js --check` 只校验不写入，客户端测试也会校验 lib 与源文件一致。
+修改这些源文件后需重跑脚本并重新上传对应云函数；`node scripts/sync-cloud-libs.js --check` 只校验不写入；`scripts/check-arch.js`（R4）另外校验 lib 里没有未登记的手写副本、共享文件的依赖也都登记了。两项都在 `run-all` 里。

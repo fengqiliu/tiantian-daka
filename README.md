@@ -11,7 +11,7 @@
 - **本地功能已实现**：每日任务、打卡激励、计时打卡、补打卡、日历、跟读、口算、小卷（含期末冲刺）、古诗、记忆卡（语文生字 / 英语单词）、错题本（按单元专练）与间隔复习、单元星图、期末复习倒计时、每周小目标、任务管理、奖励小铺、家长报告与周报、学期成长报告、数据备份恢复。
 - **学习内容**：上海一年级上册 23 套单元卷 / 期末卷已转录为结构化知识库（[content/exams/](content/exams/README.md)），小卷题库 250 题（每个单元至少 10 题）、跟读 Unit 1-6 都由它而来；一年级下册等试卷提供后再扩充。
 - **云端代码已实现，需部署验证**：多设备同步、家人绑定与家长只读视图、家长鼓励留言与孩子表情回复、每日提醒与里程碑通知、一键清空云端。当前 `utils/cloud.js` 的 `CLOUD_ENV` 为空，默认以纯本地模式运行。
-- **测试资产**：227 项客户端逻辑用例、73 项云函数用例、76 项页面流程用例，外加页面静态检查与代码包体积检查，`node scripts/run-all.js` 一键运行，GitHub Actions 每次推送自动跑；均无需安装依赖。云函数与页面测试使用内存桩，不能替代真实微信云环境与双手机联调。
+- **测试资产**：233 项客户端逻辑用例、73 项云函数用例、80 项页面流程用例，外加架构约束、页面静态检查与代码包体积检查，`node scripts/run-all.js` 一键运行，GitHub Actions 每次推送自动跑；均无需安装依赖。云函数与页面测试使用内存桩，不能替代真实微信云环境与双手机联调。
 - **试用阶段**：按 [7 天真机试用指南](docs/trial-guide.md) 验证孩子与家长端流程，收集内容和交互反馈。
 
 ## 功能一览
@@ -128,6 +128,7 @@ tiantian-daka/
 │   ├── run-all.js                   # 一键跑全部检查（本地与 CI 共用）
 │   ├── bench.js                     # 性能基准：一年数据下各页面耗时、记录分片读取次数
 │   ├── backup-to-sqlite.js          # 电脑端：把「数据备份」文本转成 .sqlite，用 SQL 查数据（Node 22.5+）
+│   ├── check-arch.js                # 架构约束：分层、无环、存储 / 云调用唯一出口、云函数边界、无死依赖
 │   ├── check-pages.js               # 页面静态检查：四件套、事件绑定、跳转目标
 │   ├── patch.js                     # 精确替换小工具（旧文本必须恰好匹配一处）
 │   ├── check-package.js             # 代码包体积：按 packOptions.ignore 计算上传包，限 2MB
@@ -163,6 +164,7 @@ node scripts/run-all.js          # 一键跑下面全部检查（CI 也用它）
 | 客户端逻辑 | `node test/run-tests.js` | 227 项：任务生成、打卡统计、激励、同步引擎、练习（含题库与知识库对齐、解析覆盖）、复习、周目标、补卡、计时、报告等纯逻辑 |
 | 云函数 | `node test/run-cloud-tests.js` | 73 项：内存数据库桩替代 `wx-server-sdk`，含 openid 隔离、订阅配额、内容安全、一键清空 |
 | 页面流程 | `node test/run-page-tests.js` | 76 项：在 Node 里加载真实页面、按用户操作顺序调用页面方法，含家长 ⇄ 孩子联动（走真实云函数代码） |
+| 架构约束 | `node scripts/check-arch.js` | 分层（页面只依赖 utils）、模块无环、本地存储只经 store.js、云调用只经 cloud.js、云函数 lib 依赖闭合、无死依赖；规则见 [architecture.md](docs/architecture.md) |
 | 页面静态检查 | `node scripts/check-pages.js` | 每个页面四件套齐全、WXML 事件绑定在 JS 里都有方法、跳转目标都在 `app.json` 里 |
 | 云函数 lib 漂移 | `node scripts/sync-cloud-libs.js --check` | 云函数 `lib/` 与 `utils/` 源文件一致 |
 | 代码包体积 | `node scripts/check-package.js`（`--list` 看明细） | 按 `project.config.json` 的 `packOptions.ignore` 算出上传包，超过主包 2MB 或误排除了运行必需文件就失败 |
@@ -209,11 +211,12 @@ sqlite3 备份.sqlite "SELECT * FROM daily_summary ORDER BY date DESC LIMIT 7"
 本仓库的每个版本都按同一套流程交付，改动前请先读一遍：
 
 1. **先写失败的测试**：纯逻辑写进 `test/run-tests.js`，云函数写进 `test/run-cloud-tests.js`，页面交互写进 `test/run-page-tests.js`；确认它先失败，再写实现让它通过。
-2. **逻辑放在 `utils/`**：页面只做展示与调用，规则都写成可在 Node 里测的纯函数；页面统一从 `utils/context.js` 的 `scope()` 取数，家长端才能自动切到孩子数据。
-3. **改了共享文件**（`utils/tasks.js`、`date.js`、`calendar-config.js`、`history-merge.js`、`cheer.js`、`week-brief.js`、`subjects.js`）要跑 `node scripts/sync-cloud-libs.js`，并在变更日志里注明需要重新上传哪个云函数。
-4. **提交前跑 `node scripts/run-all.js`**，全部通过再提交（含代码包体积：新增非小程序目录要加进 `project.config.json` 的 `packOptions.ignore`）；推送后 CI 会在 Node 18 / 22、UTC 与北京时间下再跑一遍。
-5. **发版时同步三处版本号**：`CHANGELOG.md`（新增一节，写清新增 / 修复 / 部署提示）、本 README 顶部的「当前功能版本」、`pages/profile/profile.js` 的 `APP_VERSION`（「我的」页底部显示）。
-6. 涉及文档的改动同时更新 `docs/` 下对应文件，保持文档与代码一致。
+2. **先读 [架构地图](docs/architecture.md)**：每条规则的唯一出处、状态归属与可执行约束；新逻辑放进已有的出处，不要在页面里另写一份。
+3. **逻辑放在 `utils/`**：页面只做展示与调用，规则都写成可在 Node 里测的纯函数；页面统一从 `utils/context.js` 的 `scope()` 取数，家长端才能自动切到孩子数据。
+4. **改了共享文件**（登记在 `scripts/sync-cloud-libs.js` 里的 utils 文件，如 `tasks.js`、`date.js`、`week-brief.js`、`mastery.js`）要跑 `node scripts/sync-cloud-libs.js`，并在变更日志里注明需要重新上传哪个云函数。
+5. **提交前跑 `node scripts/run-all.js`**，全部通过再提交（含代码包体积：新增非小程序目录要加进 `project.config.json` 的 `packOptions.ignore`）；推送后 CI 会在 Node 18 / 22、UTC 与北京时间下再跑一遍。
+6. **发版时同步三处版本号**：`CHANGELOG.md`（新增一节，写清新增 / 修复 / 部署提示）、本 README 顶部的「当前功能版本」、`pages/profile/profile.js` 的 `APP_VERSION`（「我的」页底部显示）。
+7. 涉及文档的改动同时更新 `docs/` 下对应文件，保持文档与代码一致。
 
 ## 设计文档
 
@@ -223,6 +226,7 @@ sqlite3 备份.sqlite "SELECT * FROM daily_summary ORDER BY date DESC LIMIT 7"
 | [docs/content-tasks.md](docs/content-tasks.md) | 21 个学期任务定义（另有假期作业模板与一年级期末冲刺）、各年级段目标值、每日生成规则、政策依据 |
 | [content/exams/README.md](content/exams/README.md) | 试卷知识库：一年级上册 23 套试卷的结构化数据格式、覆盖范围、原卷勘误、与题库的关系 |
 | [docs/design.md](docs/design.md) | 信息架构、页面流转、视觉规范（色板/字号/组件）、关键交互与可用性 |
+| [docs/architecture.md](docs/architecture.md) | 架构地图：分层、规则唯一出处、状态所有权、可执行约束、改动指南；决策记录在 [docs/adr/](docs/adr/)，治理进度与待办在 [docs/governance.md](docs/governance.md) |
 | [docs/data-model.md](docs/data-model.md) | 本地存储结构、统计算法、云开发演进（collections / 云函数 / 同步策略） |
 | [docs/trial-guide.md](docs/trial-guide.md) | 真机试用指南：7 天观察计划与任务调整手册 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本更新日志（Keep a Changelog 格式） |
