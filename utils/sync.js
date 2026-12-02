@@ -11,6 +11,23 @@ const HM = require('./history-merge');
 
 const PUSH_BATCH = 200; // 单批推送的记录条数（云端单次上限 500，见 utils/sanitize.js）
 
+// 练习类集合：同一种同步方式（整包上传、history-merge.mergePractice 按各自规则合并、不参与游标）
+// [协议字段名, 读, 写]；字段名与云函数 sync、家长端 store.saveChildData 的 practice 包一致
+const PRACTICE = [
+  ['drill', store.getDrillHistory, store.saveDrillHistory],
+  ['quiz', store.getQuizHistory, store.saveQuizHistory],
+  ['review', store.getReviewLog, store.saveReviewLog],
+  ['goals', store.getGoals, store.saveGoals],
+  ['cards', store.getFlashcards, store.saveFlashcards],
+  ['daily', store.getDailyLog, store.saveDailyLog],
+];
+function localPractice() {
+  const out = {};
+  PRACTICE.forEach(([name, get]) => { out[name] = get(); });
+  return out;
+}
+const isEmpty = v => (Array.isArray(v) ? !v.length : !Object.keys(v || {}).length);
+
 // 把一次拉取结果合并进本地（可独立测试的纯合并步骤）。
 // 返回值是拉取游标：只取本次拉到的记录的最大 updatedAt。资料 / 勋章 / 覆盖 / 小铺每次都整体下发，
 // 不能参与游标——云端拉记录有条数上限，被截断时若资料的时间戳更大，游标会越过没拉到的记录，那些记录再也拉不到。
@@ -45,15 +62,10 @@ function mergePull({ records = [], profile = null, badges = [], overrides = null
       store.saveShopRaw(shop.rewards, shop.redemptions, shop.updatedAt || 0);
     }
   }
-  // 练习历史（口算会话 + 小卷 + 复习日志 + 每周小目标）：按各自规则合并，不参与游标
+  // 练习类集合：按各自规则合并，不参与游标
   if (practice && typeof practice === 'object') {
-    const m = HM.mergePractice({ drill: store.getDrillHistory(), quiz: store.getQuizHistory(), review: store.getReviewLog(), goals: store.getGoals(), cards: store.getFlashcards(), daily: store.getDailyLog() }, practice);
-    store.saveGoals(m.goals);
-    store.saveFlashcards(m.cards);
-    store.saveDailyLog(m.daily);
-    store.saveDrillHistory(m.drill);
-    store.saveQuizHistory(m.quiz);
-    store.saveReviewLog(m.review);
+    const m = HM.mergePractice(localPractice(), practice);
+    PRACTICE.forEach(([name, , save]) => save(m[name]));
   }
   // 错题本（口算 + 小卷）：整体新者胜，不参与游标（本地较新时不覆盖，否则已掌握的题会复活）
   if (wrong && typeof wrong === 'object' && (wrong.updatedAt || 0) > store.getWrongStamp()) {
@@ -84,15 +96,9 @@ async function push(api) {
     redemptions: store.getRedemptions(),
     updatedAt: shopStamp,
   } : null;
-  // 练习历史：有记录才上传（云端并集合并，重复上传幂等）
-  const drill = store.getDrillHistory();
-  const quiz = store.getQuizHistory();
-  const review = store.getReviewLog();
-  const goals = store.getGoals();
-  const cards = store.getFlashcards();
-  const daily = store.getDailyLog();
-  const practice = (drill.length || quiz.length || review.length || Object.keys(goals).length || Object.keys(cards).length || daily.length)
-    ? { drill, quiz, review, goals, cards, daily } : null;
+  // 练习类集合：有任何一项非空才上传（云端并集合并，重复上传幂等）
+  const local = localPractice();
+  const practice = PRACTICE.every(([name]) => isEmpty(local[name])) ? null : local;
   // 错题本：有改动（盖过章）才上传；旧版数据有错题但没章时以 1 上传一次，任何真实写入都比它新
   const math = store.getMathWrong();
   const quizWrong = store.getQuizWrong();
