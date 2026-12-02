@@ -1,7 +1,6 @@
 const FC = require('../../utils/flashcards');
 const CTX = require('../../utils/context');
-const B = require('../../utils/badges');
-const store = require('../../utils/store');
+const AWARD = require('../../utils/award');
 const cloud = require('../../utils/cloud');
 const UI = require('../../utils/display');
 
@@ -88,8 +87,7 @@ Page({
     const idx = this.data.idx + 1;
     if (idx >= this.data.total) {
       // 一组练完：检查勋章（「小小字典」：一个牌组全部掌握），并把进度同步上云
-      const fresh = B.evaluate(store.getRecords(), store.getProfile());
-      const b = fresh.length ? B.badgeById(fresh[0].id) : null;
+      const b = AWARD.award()[0];
       this.setData({ sessionKnown, phase: 'done', newBadge: b ? b.emoji + ' ' + b.name : '' });
       cloud.syncAll();
       if (this.assignId) {

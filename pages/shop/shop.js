@@ -1,9 +1,9 @@
-const store = require('../../utils/store');
 const C = require('../../utils/checkin');
 const D = require('../../utils/date');
 const CTX = require('../../utils/context');
 const SHOP = require('../../utils/shop');
 const cloud = require('../../utils/cloud');
+const AWARD = require('../../utils/award');
 
 const EMOJIS = ['🍬', '🍦', '🍿', '📺', '🎮', '🎁', '📚', '⛲', '🎪', '🍕', '🧸', '🎨'];
 
@@ -84,6 +84,7 @@ Page({
         const r = SHOP.redeem(reward, earned);
         if (r.ok) {
           try { wx.vibrateShort({ type: 'light' }); } catch (e) { /* 忽略 */ }
+          AWARD.award(); // 「兑换初体验」当场发放
           cloud.syncAll(); // 兑换账本上云，家长端撤销与跨设备余额一致
           wx.showToast({ title: '兑换成功！找爸妈领取 🎉', icon: 'none' });
           this.refresh();

@@ -1,7 +1,7 @@
 const store = require('../../utils/store');
 const C = require('../../utils/checkin');
 const UI = require('../../utils/display');
-const B = require('../../utils/badges');
+const AWARD = require('../../utils/award');
 const T = require('../../utils/tasks');
 const D = require('../../utils/date');
 const cloud = require('../../utils/cloud');
@@ -136,15 +136,7 @@ Page({
     const note = '口算挑战 正确 ' + this.data.correctCount + '/' + answered + (prev ? '（今日累计 ' + total + ' 题）' : '');
     C.upsertRecord(this.date, 'math_calc', total, Math.max(stars, prev ? prev.stars : 0), note);
     AR.saveSession({ date: this.date, level: this.level, total: answered, correct: this.data.correctCount }); // 供家长报告看趋势
-    const profile = store.getProfile();
-    const fresh = B.evaluate(store.getRecords(), profile);
-    if (fresh.length) {
-      const b = B.badgeById(fresh[0].id);
-      cloud.notifyParents(
-        (profile && profile.nickname ? profile.nickname : '孩子') + '达成新勋章',
-        b ? '「' + b.name + '」' : '继续加油！'
-      );
-    }
+    AWARD.award();
     cloud.syncAll();
     wx.showToast({ title: '打卡成功 +' + stars + ' ⭐', icon: 'none' });
     setTimeout(() => wx.navigateBack(), 700);

@@ -5,6 +5,7 @@
 //   R3 状态所有权：wx 本地存储只在 utils/store.js 读写；wx.cloud 只在 utils/cloud.js 调用
 //   R4 云函数边界：云函数只 require 自己目录下的文件、lib/ 副本与 npm 包；lib/ 里只放 sync-cloud-libs 登记的文件，
 //      且登记的共享文件依赖闭合（共享文件 require 的同伴也必须登记在同一个云函数里）
+//   R5 无死依赖：客户端模块顶层 require 进来的名字必须用到
 const fs = require('fs');
 const path = require('path');
 const { targets } = require('./sync-cloud-libs');
@@ -48,7 +49,15 @@ client.forEach(f => {
     if ((f === 'app.js' || f.startsWith('custom-tab-bar/')) && layer !== 'utils') errors.push(`R1 ${f} 只能依赖 utils/：→ ${dep}`);
   });
 
+  // R5 无死依赖：顶层 const X = require(...) 的 X 必须在别处用到（重构后残留的 require 会让依赖图失真）
   const code = stripComments(src);
+  for (const m of code.matchAll(/^const\s+(\{[^}]+\}|[\w$]+)\s*=\s*require\([^)]*\);?[^\n]*$/gm)) {
+    const rest = code.slice(0, m.index) + code.slice(m.index + m[0].length);
+    const names = m[1].startsWith('{') ? m[1].slice(1, -1).split(',').map(x => x.split(':').pop().trim()).filter(Boolean) : [m[1]];
+    names.filter(n => !new RegExp('(^|[^\\w$.])' + n.replace(/\$/g, '\\$') + '(?![\\w$])').test(rest))
+      .forEach(n => errors.push(`R5 ${f} require 了 ${n} 但没有用到`));
+  }
+
   // R3 状态所有权
   if (f !== 'utils/store.js' && /\bwx\.(get|set|remove|clear)Storage(Sync|Info|InfoSync)?\b/.test(code)) {
     errors.push(`R3 本地存储只能经 utils/store.js 读写：${f}`);

@@ -1,7 +1,6 @@
 // 奖励小铺：积分 = 累计获得的星数（与称号同源、独立消费），兑换走追加式账本
 // 设计要点：花积分不减星星（称号不降级）；账本只追加、撤销即删除记录恢复积分。
 const store = require('./store');
-const C = require('./checkin');
 
 // 首次使用的默认奖品架（家长可在管理模式修改）
 const DEFAULT_REWARDS = [

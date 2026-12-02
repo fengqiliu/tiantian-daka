@@ -1,6 +1,6 @@
 const store = require('../../utils/store');
 const C = require('../../utils/checkin');
-const B = require('../../utils/badges');
+const AWARD = require('../../utils/award');
 const T = require('../../utils/tasks');
 const D = require('../../utils/date');
 const cloud = require('../../utils/cloud');
@@ -177,11 +177,7 @@ Page({
     const inList = T.generateDailyTasks(grade, this.date).find(t => t.id === 'english_listen');
     const task = inList || T.buildTask('english_listen', grade, true);
     C.upsertRecord(this.date, 'english_listen', task.target, stars, '跟读教室 ' + comp.recorded + '/' + comp.total + ' 句 · Unit ' + this.unit.unit);
-    const fresh = B.evaluate(store.getRecords(), profile);
-    if (fresh.length) {
-      const b = B.badgeById(fresh[0].id);
-      cloud.notifyParents((profile && profile.nickname ? profile.nickname : '孩子') + '达成新勋章', b ? '「' + b.name + '」' : '继续加油！');
-    }
+    AWARD.award();
     cloud.syncAll();
     wx.showToast({ title: '打卡成功 +' + stars + ' ⭐', icon: 'none' });
     setTimeout(() => wx.navigateBack(), 700);

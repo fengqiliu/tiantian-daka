@@ -3,7 +3,7 @@ const store = require('../../utils/store');
 const D = require('../../utils/date');
 const AR = require('../../utils/arithmetic');
 const QZ = require('../../utils/quiz');
-const B = require('../../utils/badges');
+const AWARD = require('../../utils/award');
 const RV = require('../../utils/review');
 const DAILY = require('../../utils/daily');
 const FC = require('../../utils/flashcards');
@@ -178,15 +178,7 @@ Page({
     // 今日一练记入口算会话 / 小卷历史（家长报告可见）；不算"错题复习"，不影响错题克星勋章
     if (this.mode === 'today') DAILY.record(this._results, this.today);
     else RV.logSession(this.today, this.data.total, this.data.correctCount);
-    const profile = store.getProfile();
-    const fresh = B.evaluate(store.getRecords(), profile);
-    const b = fresh.length ? B.badgeById(fresh[0].id) : null;
-    if (b) {
-      cloud.notifyParents(
-        (profile && profile.nickname ? profile.nickname : '孩子') + '达成新勋章',
-        '「' + b.name + '」'
-      );
-    }
+    const b = AWARD.award()[0];
     cloud.syncAll(); // 新勋章上云（节流 1 分钟，静默失败）
     this.setData({
       phase: 'done',

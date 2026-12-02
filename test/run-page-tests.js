@@ -256,6 +256,32 @@ t('每周一卷：全对得「优秀」并记历史', () => {
   assert.strictEqual(p.data.verdict.label, '优秀');
   assert.strictEqual(QZ.getHistory()[0].label, '优秀');
 });
+t('勋章当场发放并通知家长：做完普通小卷拿「小卷满分」、第一次兑换拿「第一次兑换」、记忆卡拿勋章也通知', () => {
+  const cloudMod = require('../utils/cloud');
+  const orig = cloudMod.notifyParents;
+  const sent = [];
+  cloudMod.notifyParents = (title, body) => { sent.push(title + '｜' + body); return Promise.resolve({ ok: true }); };
+  try {
+    child(1);
+    const p = load('pages/quiz/quiz');
+    p.onLoad();
+    p.onStart();
+    while (p.data.phase === 'play') {
+      const c = p.data.cards[p.data.idx];
+      if (c.type === 'multi') { c.answerSet.forEach(i => p.onOption(tap({ index: i }))); p.onMultiSubmit(); } else p.onOption(tap({ index: c.answerIndex }));
+    }
+    assert(store.getBadges().some(b => b.id === 'quiz_perfect'), '做完小卷当场发勋章：' + JSON.stringify(store.getBadges()));
+    assert(sent.some(s => s.indexOf('「') > -1), '通知了家长：' + JSON.stringify(sent));
+    store.saveBadges(store.getBadges().concat([{ id: 'streak_100', earnedAt: 1 }])); // 50⭐ 够换零食
+    const shop = load('pages/shop/shop');
+    shop.onLoad({});
+    ui.modalAnswer = true;
+    shop.onRedeem(tap({ id: 'r-snack' }));
+    assert(store.getBadges().some(b => b.id === 'first_redeem'), '兑换后当场发「第一次兑换」');
+  } finally {
+    cloudMod.notifyParents = orig;
+  }
+});
 t('首次使用引导：首页弹 3 步卡片，下一步 / 跳过都会记住，「我的」可重看', () => {
   store.saveProfile({ role: 'child', grade: 1, nickname: '小豆', onboarded: true, createdAt: Date.now() });
   let home = load('pages/index/index');

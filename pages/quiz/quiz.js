@@ -3,7 +3,7 @@ const D = require('../../utils/date');
 const QZ = require('../../utils/quiz');
 const T = require('../../utils/tasks');
 const C = require('../../utils/checkin');
-const B = require('../../utils/badges');
+const AWARD = require('../../utils/award');
 const cloud = require('../../utils/cloud');
 
 const SPRINT_SIZE = 20;
@@ -124,7 +124,6 @@ Page({
     const acc = this.data.total ? this.data.correctCount / this.data.total : 0;
     const stars = acc === 1 ? 3 : acc >= 0.8 ? 2 : 1;
     C.upsertRecord(this.date, 'exam_sprint', 1, stars, '期末冲刺 ' + this.data.correctCount + '/' + this.data.total);
-    B.evaluate(store.getRecords(), profile);
     return stars;
   },
 
@@ -226,6 +225,7 @@ Page({
         ...(sprint ? { sprint: true } : {}),
       });
       const sprintStars = sprint ? this._checkinSprint() : 0;
+      AWARD.award(); // 小卷类勋章（小卷迷 / 满分小卷 / 单元点灯人）当场发放，此前只有冲刺卷打卡时才判定
       if (this.assignId) {
         cloud.assignDone(this.assignId, this.data.total, this.data.correctCount);
         this.assignId = '';

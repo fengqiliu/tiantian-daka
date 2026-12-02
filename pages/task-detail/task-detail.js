@@ -1,7 +1,7 @@
 const store = require('../../utils/store');
 const T = require('../../utils/tasks');
 const C = require('../../utils/checkin');
-const B = require('../../utils/badges');
+const AWARD = require('../../utils/award');
 const D = require('../../utils/date');
 const CTX = require('../../utils/context');
 const cloud = require('../../utils/cloud');
@@ -201,16 +201,9 @@ Page({
         C.upsertRecord(this.date, task.id, task.type === 'done' ? 1 : value, stars, note);
       }
       try { wx.vibrateShort({ type: 'light' }); } catch (e) { /* 老基础库忽略 */ }
-      const fresh = B.evaluate(store.getRecords(), store.getProfile());
+      const fresh = AWARD.award();
       if (fresh.length) {
-        const b = B.badgeById(fresh[0].id);
-        wx.showToast({ title: '获得新勋章 ' + (b ? b.emoji : '🏅'), icon: 'none' });
-        // 通知绑定的家长（未开通云开发时静默跳过）
-        const me = store.getProfile();
-        cloud.notifyParents(
-          (me && me.nickname ? me.nickname : '孩子') + '达成新勋章',
-          b ? '「' + b.name + '」' + (b.desc || '') : '继续加油！'
-        );
+        wx.showToast({ title: '获得新勋章 ' + fresh[0].emoji, icon: 'none' });
       } else {
         wx.showToast({ title: (this.makeup ? '补打卡成功 +1' : '打卡成功 +' + stars) + ' ⭐', icon: 'none' });
       }

@@ -1,6 +1,6 @@
 const store = require('../../utils/store');
 const C = require('../../utils/checkin');
-const B = require('../../utils/badges');
+const AWARD = require('../../utils/award');
 const D = require('../../utils/date');
 const cloud = require('../../utils/cloud');
 const POEMS = require('../../utils/poems');
@@ -70,12 +70,7 @@ Page({
     const count = existing ? (existing.value.n || 0) + 1 : 1;
     const note = existing && existing.note ? existing.note + '、会背《' + poem.title + '》' : '会背《' + poem.title + '》';
     C.upsertRecord(this.date, 'chinese_poem', count, 3, note);
-    const profile = store.getProfile();
-    const fresh = B.evaluate(store.getRecords(), profile);
-    if (fresh.length) {
-      const b = B.badgeById(fresh[0].id);
-      cloud.notifyParents((profile && profile.nickname ? profile.nickname : '孩子') + '达成新勋章', b ? '「' + b.name + '」' : '继续加油！');
-    }
+    AWARD.award();
     cloud.syncAll();
     const poems = this.data.poems.map(p => (p.id === poem.id ? { ...p, doneToday: true, mastered: true, lastAgo: '今天背过' } : p));
     this.setData({ poems, masteredCount: poems.filter(p => p.mastered).length });
