@@ -66,11 +66,10 @@ function writeTable(db, name, rows, ensure) {
   return rows.length;
 }
 
-const ARRAYS = [
-  ['badges', 'badges'], ['readings', 'readings'], ['rewards', 'rewards'], ['redemptions', 'redemptions'],
-  ['drillHistory', 'drill_history'], ['mathWrong', 'math_wrong'], ['quizWrong', 'quiz_wrong'],
-  ['quizHistory', 'quiz_history'], ['reviewLog', 'review_log'], ['dailyLog', 'daily_log'], ['conquered', 'conquered'],
-];
+// 列表型集合各一张表：取自备份字段表（utils/backup.js FIELDS），小程序加新集合这里自动跟上；
+// 下面单独处理的几项除外
+const SPECIAL = ['profile', 'records', 'taskOverrides', 'goals', 'flashcards', 'settings'];
+const ARRAYS = BACKUP.FIELDS.map(f => f[0]).filter(n => SPECIAL.indexOf(n) < 0).map(n => [n, snake(n)]);
 
 function convert(text, out, opts) {
   opts = opts || {};

@@ -1342,6 +1342,38 @@ t('备份：序列化→恢复 完整往返（含墓碑与任务覆盖）', () =
   assert.strictEqual(store.getRedemptions().length, 1);
 });
 
+t('备份字段表：每个存储键都做了备份决定（进备份或写明不进的原因），没有遗漏或重复', () => {
+  const keys = Object.values(store.KEYS);
+  const backed = BACKUP.FIELDS.map(f => f[1]);
+  const skipped = Object.keys(BACKUP.NOT_BACKED_UP);
+  const missing = keys.filter(k => backed.indexOf(k) < 0 && skipped.indexOf(k) < 0);
+  assert.deepStrictEqual(missing, [], '新加的存储键要在 utils/backup.js 里决定进不进备份');
+  assert.deepStrictEqual(backed.filter(k => skipped.indexOf(k) > -1), [], '同一个键不能既备份又跳过');
+  assert.strictEqual(new Set(BACKUP.FIELDS.map(f => f[0])).size, BACKUP.FIELDS.length);
+  assert.deepStrictEqual(skipped.filter(k => keys.indexOf(k) < 0), [], '跳过清单里没有已删除的键');
+});
+
+t('备份往返：字段表里每一项导出后清空再导入都原样恢复', () => {
+  reset();
+  const sample = {
+    profile: { role: 'child', grade: 2, nickname: '小豆', onboarded: true, updatedAt: 7 },
+    records: [{ id: '2026-10-05#pe_rope', date: '2026-10-05', taskId: 'pe_rope', value: { type: 'count', n: 100 }, stars: 2, updatedAt: 5 }],
+    taskOverrides: { targets: { pe_rope: 80 }, customs: [], updatedAt: 3 },
+    goals: { '2026-10-05': { id: 'g1', label: '目标' } },
+    flashcards: { deck1: { 'a': { knownCount: 1, lastAt: 2 } } },
+    dailyLog: ['2026-10-05'],
+    settings: { bigFont: true, wishId: 'r-toy' },
+  };
+  const valueOf = name => sample[name] || [{ id: name + '-1', at: 9, note: name }];
+  BACKUP.FIELDS.forEach(([name, , , set]) => set(valueOf(name)));
+  const before = {};
+  BACKUP.FIELDS.forEach(([name, , get]) => { before[name] = JSON.parse(JSON.stringify(get())); });
+  const text = JSON.stringify(BACKUP.serialize());
+  store.clearAll();
+  assert.strictEqual(BACKUP.restoreFromText(text).ok, true);
+  BACKUP.FIELDS.forEach(([name, , get]) => assert.deepStrictEqual(get(), before[name], name + ' 没有原样恢复'));
+});
+
 t('备份校验更严：记录日期 / 星级 / 数值类型不对、文件过大都拒绝（不让坏数据进本机存储）', () => {
   const base = { app: 'tiantian-daka', version: 1, data: { records: [], badges: [], readings: [], rewards: [], redemptions: [], drillHistory: [], mathWrong: [], quizWrong: [], quizHistory: [] } };
   const withRec = r => JSON.stringify({ ...base, data: { ...base.data, records: [r] } });

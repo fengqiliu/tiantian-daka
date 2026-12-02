@@ -5,32 +5,50 @@ const SAN = require('./sanitize');
 
 const BACKUP_VERSION = 1;
 
-// 收集导出内容（raw：打卡记录含墓碑、任务覆盖含时间戳）
+// 备份字段表（唯一清单）：[备份里的字段名, 对应的存储键, 读, 写（缺省值在写入时兜底）]
+// 导出与恢复都按这张表走，加新集合只改这里；旧备份缺字段时按缺省值写入。
+// 每个存储键要么在这里、要么在 NOT_BACKED_UP 里说明原因——测试会校验，新加存储键必须二选一。
+const K = store.KEYS;
+const FIELDS = [
+  ['profile', K.PROFILE, store.getProfile, v => { if (v) store.saveProfileRaw(v); }],
+  ['records', K.RECORDS_YEARS, store.getRecordsRaw, v => store.saveRecords(v || [])], // raw：含墓碑
+  ['badges', K.BADGES, store.getBadges, v => store.saveBadges(v || [])],
+  ['readings', K.READINGS, store.getReadings, v => store.saveReadings(v || [])],
+  ['rewards', K.REWARDS, store.getRewards, v => store.saveRewards(v || [])],
+  ['redemptions', K.REDEMPTIONS, store.getRedemptions, v => store.saveRedemptions(v || [])],
+  ['taskOverrides', K.TASK_OVERRIDES, store.getTaskOverrides, v => store.saveTaskOverridesRaw(v || { targets: {}, customs: [] })],
+  ['drillHistory', K.DRILL_HISTORY, store.getDrillHistory, v => store.saveDrillHistory(v || [])],
+  ['mathWrong', K.MATH_WRONG, store.getMathWrong, v => store.saveMathWrong(v || [])],
+  ['quizWrong', K.QUIZ_WRONG, store.getQuizWrong, v => store.saveQuizWrong(v || [])],
+  ['quizHistory', K.QUIZ_HISTORY, store.getQuizHistory, v => store.saveQuizHistory(v || [])],
+  ['reviewLog', K.REVIEW_LOG, store.getReviewLog, v => store.saveReviewLog(v || [])],       // 0.14.0 起
+  ['goals', K.GOALS, store.getGoals, v => store.saveGoals(v || {})],                        // 0.19.1 起（含达成戳）
+  ['flashcards', K.FLASHCARDS, store.getFlashcards, v => store.saveFlashcards(v || {})],    // 0.35.0 起
+  ['dailyLog', K.DAILY_LOG, store.getDailyLog, v => store.saveDailyLog(v || [])],           // 0.38.0 起
+  ['conquered', K.CONQUERED, store.getConquered, v => store.saveConquered(v || [])],        // 0.41.0 起
+  ['settings', K.SETTINGS, store.getSettings, v => store.saveSettings(v || {})],            // 含心愿 wishId
+];
+
+// 不进备份的存储键及原因
+const NOT_BACKED_UP = {
+  [K.RECORDS]: '旧版单一记录键，首次读取即迁移到按年分片',
+  [K.SYNC]: '同步游标，设备专属',
+  [K.WRONG_STAMP]: '错题本整体时间戳，恢复时写错题本会重新盖章',
+  [K.SHOP_STAMP]: '小铺整体时间戳，恢复时写奖品架会重新盖章',
+  [K.CHEERS]: '家长留言缓存，以云端为准',
+  [K.ASSIGNMENTS]: '布置的练习缓存，以云端为准',
+  [K.TIMER]: '进行中的计时，设备专属',
+  [K.CHILD_PROFILE]: '家长端孩子数据缓存（下同），来自同步',
+  [K.CHILD_RECORDS]: '', [K.CHILD_BADGES]: '', [K.CHILD_DRILL]: '', [K.CHILD_QUIZ]: '', [K.CHILD_REVIEW]: '',
+  [K.CHILD_MATH_WRONG]: '', [K.CHILD_QUIZ_WRONG]: '', [K.CHILD_GOALS]: '', [K.CHILD_CARDS]: '',
+  [K.CHILD_OVERRIDES]: '', [K.CHILD_ASSIGN]: '', [K.CHILD_DAILY]: '',
+};
+
+// 收集导出内容
 function serialize() {
-  return {
-    app: 'tiantian-daka',
-    version: BACKUP_VERSION,
-    exportedAt: Date.now(),
-    data: {
-      profile: store.getProfile(),
-      records: store.getRecordsRaw(),
-      badges: store.getBadges(),
-      readings: store.getReadings(),
-      rewards: store.getRewards(),
-      redemptions: store.getRedemptions(),
-      taskOverrides: store.getTaskOverrides(),
-      drillHistory: store.getDrillHistory(),
-      mathWrong: store.getMathWrong(),
-      quizWrong: store.getQuizWrong(),
-      quizHistory: store.getQuizHistory(),
-      reviewLog: store.getReviewLog(),
-      goals: store.getGoals(),
-      flashcards: store.getFlashcards(), // 0.35.0 起导出
-      dailyLog: store.getDailyLog(),     // 0.38.0 起导出
-      conquered: store.getConquered(),   // 0.41.0 起导出
-      settings: store.getSettings(),
-    },
-  };
+  const data = {};
+  FIELDS.forEach(([name, , get]) => { data[name] = get(); });
+  return { app: 'tiantian-daka', version: BACKUP_VERSION, exportedAt: Date.now(), data };
 }
 
 // 校验剪贴板文本：结构合法返回 {ok:true, data}，否则 {ok:false, error}
@@ -94,23 +112,7 @@ function summarize(parsed) {
 // 恢复：覆盖本机全部用户数据；返回写入摘要
 function restore(parsed) {
   const d = parsed.data;
-  if (d.profile) store.saveProfileRaw(d.profile);
-  store.saveRecords(d.records || []);
-  store.saveBadges(d.badges || []);
-  store.saveReadings(d.readings || []);
-  store.saveRewards(d.rewards || []);
-  store.saveRedemptions(d.redemptions || []);
-  store.saveTaskOverridesRaw(d.taskOverrides || { targets: {}, customs: [] });
-  store.saveDrillHistory(d.drillHistory || []);
-  store.saveMathWrong(d.mathWrong || []);
-  store.saveQuizWrong(d.quizWrong || []);
-  store.saveQuizHistory(d.quizHistory || []);
-  store.saveReviewLog(d.reviewLog || []); // 0.14.0 起导出；旧备份没有此字段
-  store.saveGoals(d.goals || {});         // 0.19.1 起导出（含达成戳，奖励星随之恢复）
-  store.saveFlashcards(d.flashcards || {}); // 0.35.0 起导出；旧备份没有此字段
-  store.saveDailyLog(d.dailyLog || []);     // 0.38.0 起导出
-  store.saveConquered(d.conquered || []);   // 0.41.0 起导出
-  store.saveSettings(d.settings || {});
+  FIELDS.forEach(([name, , , set]) => set(d[name]));
   return summarize(parsed);
 }
 
@@ -121,4 +123,4 @@ function restoreFromText(text) {
   return { ok: true, summary: restore(v.data) };
 }
 
-module.exports = { BACKUP_VERSION, serialize, validate, summarize, restore, restoreFromText };
+module.exports = { BACKUP_VERSION, FIELDS, NOT_BACKED_UP, serialize, validate, summarize, restore, restoreFromText };
