@@ -1,9 +1,9 @@
 // 周报推送摘要（纯逻辑；客户端与 weeklyReport 云函数共用）
 // ⚠️ 云函数副本 cloudfunctions/weeklyReport/lib/week-brief.js 由 scripts/sync-cloud-libs.js 复制，勿直接改
-// 只依赖同目录的 date.js / tasks.js / subjects.js（云函数 lib 里也有同名副本）
+// 只依赖同目录的 date.js / tasks.js / mastery.js（及其依赖 subjects.js；云函数 lib 里也有同名副本）
 const D = require('./date');
 const T = require('./tasks');
-const SUBJ = require('./subjects');
+const MASTERY = require('./mastery');
 
 // 北京时间的今天：云函数服务器可能运行在 UTC，不能直接用本地时区
 function cnToday(nowMs) {
@@ -17,20 +17,9 @@ const cnDate = ms => new Date(ms + 8 * 3600 * 1000).toISOString().slice(0, 10);
 // 这一周练过、答满 3 题且正确率不到 80% 的单元里最弱的一个（规则同家长报告周报"需关注"）
 function weakUnit(quizHistory, monday) {
   const sunday = D.addDays(monday, 6);
-  const by = {};
-  (quizHistory || []).forEach(h => {
-    const date = cnDate(h.at || 0);
-    if (date < monday || date > sunday) return;
-    (h.units || []).forEach(u => {
-      const row = by[h.subject + '#' + u.unit] || (by[h.subject + '#' + u.unit] = { subject: h.subject, unit: u.unit, total: 0, correct: 0 });
-      row.total += u.total || 0;
-      row.correct += u.correct || 0;
-    });
-  });
-  const weak = Object.values(by)
-    .filter(x => x.total >= 3 && x.correct / x.total < 0.8)
-    .sort((a, b) => a.correct / a.total - b.correct / b.total)[0];
-  return weak ? SUBJ.nameOf(weak.subject) + SUBJ.unitLabel(weak.unit) : null;
+  const inWeek = (quizHistory || []).filter(h => { const d = cnDate(h.at || 0); return d >= monday && d <= sunday; });
+  const weak = MASTERY.weakest(inWeek);
+  return weak ? weak.subjectName + weak.label : null;
 }
 
 // records：孩子的打卡记录（已过滤墓碑即可，其他周的会被忽略）；monday：要汇总那一周的周一

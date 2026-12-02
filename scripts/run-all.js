@@ -32,6 +32,7 @@ const steps = [
     const bad = listJson(root).filter(f => { try { JSON.parse(fs.readFileSync(f, 'utf8')); return false; } catch (e) { return true; } });
     return bad.length ? 'JSON 解析失败：\n  ' + bad.map(f => path.relative(root, f)).join('\n  ') : null;
   } },
+  { name: '架构约束', cmd: ['scripts/check-arch.js'] },
   { name: '页面静态检查', cmd: ['scripts/check-pages.js'] },
   { name: '代码包体积', cmd: ['scripts/check-package.js'] },
   { name: '云函数 lib 漂移', cmd: ['scripts/sync-cloud-libs.js', '--check'] },

@@ -5,7 +5,7 @@ const store = require('./store');
 const D = require('./date');
 const AR = require('./arithmetic');
 const QZ = require('./quiz');
-const REPORT = require('./report');
+const MASTERY = require('./mastery');
 const SUBJ = require('./subjects');
 const FC = require('./flashcards');
 const HM = require('./history-merge');
@@ -19,7 +19,7 @@ function subjectOf(date) { return SUBJ.ORDER[D.dayOfWeek(date) % SUBJ.ORDER.leng
 
 // 最薄弱的单元：小卷历史里答满 3 题且正确率不到 80% 中最低的一个
 function weakUnit(quizHistory) {
-  const weak = REPORT.unitMastery(quizHistory, []).filter(u => u.status === 'practice').sort((a, b) => a.rate - b.rate)[0];
+  const weak = MASTERY.weakest(quizHistory);
   return weak ? { subject: weak.subject, unit: weak.unit, label: weak.subjectName + weak.label } : null;
 }
 

@@ -5,6 +5,7 @@ const D = require('./date');
 const REVIEW = require('./review');
 const { bank: BANK } = require('./quiz-bank');
 const SUBJ = require('./subjects');
+const MASTERY = require('./mastery');
 
 const { unitLabel } = SUBJ;
 
@@ -197,19 +198,7 @@ function explainOf(q) {
   return '';
 }
 
-// ── 单元汇总与星图 ──
-// 小卷历史（0.27.0 起每条带 units）按「科目#单元」累计答题数与答对数
-function unitTally(history) {
-  const by = {};
-  (history || []).forEach(h => (h.units || []).forEach(u => {
-    const key = h.subject + '#' + u.unit;
-    const row = by[key] || (by[key] = { subject: h.subject, unit: u.unit, total: 0, correct: 0, wrongOpen: 0 });
-    row.total += u.total || 0;
-    row.correct += u.correct || 0;
-  }));
-  return by;
-}
-
+// ── 单元星图（按单元累计见 mastery.tally）──
 // 单元星级：答满 3 题 1 星；≥5 题且 ≥80% 2 星；≥10 题且 ≥90% 3 星
 function starsOf(total, correct) {
   const rate = total ? correct / total : 0;
@@ -220,7 +209,7 @@ function starsOf(total, correct) {
 
 // 星图：题库里每科的全部单元（没练过的 0 星）
 function starMap(history) {
-  const tally = unitTally(history);
+  const tally = MASTERY.tally(history);
   return SUBJ.SUBJECTS.map(s => {
     const units = [...new Set(poolFor(s.key).map(q => q.unit))].sort((a, b) => a - b).map(unit => {
       const t = tally[s.key + '#' + unit] || { total: 0, correct: 0 };
@@ -265,4 +254,4 @@ function saveHistory(entry) {
 
 function getHistory() { return store.getQuizHistory(); }
 
-module.exports = { GRADES, verdict, subjects, poolFor, buildQuiz, buildSprint, buildWrongQuiz, unitBreakdown, explainOf, unitTally, starsOf, starMap, instantiate, gradeMulti, markResult, saveHistory, getHistory };
+module.exports = { GRADES, verdict, subjects, poolFor, buildQuiz, buildSprint, buildWrongQuiz, unitBreakdown, explainOf, starsOf, starMap, instantiate, gradeMulti, markResult, saveHistory, getHistory };

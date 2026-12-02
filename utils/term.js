@@ -8,6 +8,7 @@ const D = require('./date');
 const C = require('./checkin');
 const B = require('./badges');
 const REPORT = require('./report');
+const MASTERY = require('./mastery');
 
 const year = d => Number(d.slice(0, 4));
 
@@ -123,7 +124,7 @@ function termSummary(data, period, today) {
 
   // 小卷：本时段的单元掌握（只看这段时间的作答，不含错题本当前状态）与期末冲刺次数
   const quizIn = (data.quizHistory || []).filter(q => inTs(q.at));
-  const units = REPORT.unitMastery(quizIn, []);
+  const units = MASTERY.unitMastery(quizIn);
   const masteredUnits = units.filter(u => u.status === 'mastered').length;
   // 今日一练天数：日志（0.38.0）与小卷历史里的今日一练条目取并集
   const dailyDays = new Set((data.dailyLog || []).concat((data.quizHistory || []).filter(q => q.daily && q.date).map(q => q.date))

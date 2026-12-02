@@ -5,6 +5,7 @@ const T = require('../../utils/tasks');
 const AR = require('../../utils/arithmetic');
 const SHOP = require('../../utils/shop');
 const REPORT = require('../../utils/report');
+const MASTERY = require('../../utils/mastery');
 const CTX = require('../../utils/context');
 
 const LEVEL_NAME = {};
@@ -160,7 +161,7 @@ Page({
       }));
 
     // 各单元掌握：按全部小卷历史累计（不随 7/30 天切换），需要再练的排前面
-    const mastery = REPORT.unitMastery(s.quizHistory, s.quizWrong)
+    const mastery = MASTERY.unitMastery(s.quizHistory, s.quizWrong)
       .map(row => ({
         ...row,
         name: row.subjectName + row.label,

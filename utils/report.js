@@ -4,7 +4,7 @@ const T = require('./tasks');
 const B = require('./badges');
 const AR = require('./arithmetic');
 const GOALS = require('./goals');
-const QZ = require('./quiz');
+const MASTERY = require('./mastery');
 
 const SUBJ = require('./subjects');
 const FC = require('./flashcards');
@@ -134,38 +134,6 @@ function weeklyTrend(records, quizHistory, today, n) {
   return rows.map(r => ({ ...r, starPct: Math.round((r.stars / max) * 100) }));
 }
 
-// ── 单元掌握：汇总小卷历史里每份卷的单元答题（0.27.0 起记录 units），附错题本未销账题数 ──
-// 答题少于 MASTERY_MIN 题不下结论（'few'）；正确率 ≥ MASTERY_PCT 为掌握，否则需要再练
-const MASTERY_MIN = 3;
-const MASTERY_PCT = 80;
-
-// 累计规则与单元星图同源（utils/quiz.js unitTally）
-const _unitTally = history => QZ.unitTally(history);
-
-function _masteryRow(row) {
-  const rate = row.total ? Math.round((row.correct / row.total) * 100) : null;
-  const status = row.total < MASTERY_MIN ? 'few' : rate >= MASTERY_PCT ? 'mastered' : 'practice';
-  return {
-    ...row,
-    subjectName: SUBJ.nameOf(row.subject),
-    label: SUBJ.unitLabel(row.unit),
-    rate, status,
-  };
-}
-
-function unitMastery(quizHistory, quizWrong) {
-  const by = _unitTally(quizHistory);
-  (quizWrong || []).forEach(w => {
-    const unit = (w.question || {}).unit;
-    if (!unit) return;
-    const key = w.subject + '#' + unit;
-    const row = by[key] || (by[key] = { subject: w.subject, unit, total: 0, correct: 0, wrongOpen: 0 });
-    row.wrongOpen++;
-  });
-  return Object.values(by)
-    .sort(SUBJ.compareUnits)
-    .map(_masteryRow);
-}
 
 // 周报：data = { records, grade, badges, drillSessions, quizHistory, reviewLog, mathWrong, quizWrong, goals, conquered?, today? }（来自 CTX.scope()）
 // today 落在本周内时（本周进行中），任务完成率只算到今天，未来的日子不算漏做
@@ -256,9 +224,7 @@ function weeklyDigest(data, monday) {
     const sg = stubbornGroup(data.mathWrong, data.quizWrong);
     if (sg) attention.push('「' + sg.name + '」有 ' + sg.count + ' 道题反复错，可以一起看看错题本');
     // 本周练过的单元里正确率最低、且不到 80% 的一个
-    const weak = Object.values(_unitTally(quizIn)).map(_masteryRow)
-      .filter(row => row.status === 'practice')
-      .sort((a, b) => a.rate - b.rate)[0];
+    const weak = MASTERY.weakest(quizIn);
     if (weak) attention.push('「' + weak.subjectName + weak.label + '」小卷正确率 ' + weak.rate + '%，可以按单元再练一组');
     if (drill.count && drill.accuracy < 70) attention.push('口算正确率 ' + drill.accuracy + '%，可以先回到低一级巩固');
     if (vsPrev <= -2) attention.push('达成天数比前一周少 ' + (-vsPrev) + ' 天');
@@ -277,4 +243,4 @@ function weeklyDigest(data, monday) {
   };
 }
 
-module.exports = { MASTERY_MIN, MASTERY_PCT, taskRates, overview, drillSummary, lastWeekMonday, weekLabel, stubbornGroup, unitMastery, weeklyTrend, weeklyDigest };
+module.exports = { taskRates, overview, drillSummary, lastWeekMonday, weekLabel, stubbornGroup, weeklyTrend, weeklyDigest };

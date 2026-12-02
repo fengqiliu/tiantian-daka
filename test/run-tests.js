@@ -2089,7 +2089,7 @@ t('单元掌握：汇总各份小卷的单元答题，≥3 题才判断，≥80%
     { subject: 'math', question: { unit: 5 } }, { subject: 'math', question: { unit: 5 } },
     { subject: 'chinese', question: { unit: 4 } },
   ];
-  const rows = REPORT.unitMastery(hist, wrong);
+  const rows = require("../utils/mastery").unitMastery(hist, wrong);
   assert.deepStrictEqual(rows.map(r => [r.subjectName + r.label, r.correct, r.total, r.rate, r.status, r.wrongOpen]), [
     ['数学第2单元', 2, 2, 100, 'few', 0],
     ['数学第5单元', 3, 5, 60, 'practice', 2],
@@ -2097,7 +2097,7 @@ t('单元掌握：汇总各份小卷的单元答题，≥3 题才判断，≥80%
     ['语文第4单元', 0, 0, null, 'few', 1], // 只有错题、没有新答题记录也列出
     ['英语第3单元', 9, 10, 90, 'mastered', 0],
   ]);
-  assert.deepStrictEqual(REPORT.unitMastery([], []), []);
+  assert.deepStrictEqual(require("../utils/mastery").unitMastery([], []), []);
 });
 t('周报需关注：本周练过、正确率不到 80% 的最薄弱单元', () => {
   reset();
@@ -2938,15 +2938,24 @@ t('brief：有本周练过、正确率不到 80% 的单元时推送带上「再�
   assert.strictEqual(none.weakUnit, null);
   assert(none.text.indexOf('再练') === -1);
 });
-t('云函数 lib：weeklyReport 的共享文件与 utils/ 一致', () => {
-  const fs = require('fs');
-  const path = require('path');
-  const root = path.join(__dirname, '..');
-  ['tasks.js', 'date.js', 'calendar-config.js', 'week-brief.js', 'subjects.js'].forEach(f => {
-    const lib = path.join(root, 'cloudfunctions/weeklyReport/lib', f);
-    assert(fs.existsSync(lib), '缺少 ' + f);
-    assert.strictEqual(fs.readFileSync(lib, 'utf8'), fs.readFileSync(path.join(root, 'utils', f), 'utf8'), f + ' 漂移');
-  });
+// 云函数 lib 副本与 utils/ 一致由 scripts/sync-cloud-libs.js --check 与 check-arch.js R4 保证（run-all 都会跑）
+t('最薄弱单元只有一套规则：周报推送、家长周报「需关注」、今日一练挑出的是同一个单元（正确率四舍五入到 80% 算掌握）', () => {
+  const MASTERY = require('../utils/mastery');
+  const DAILY = require('../utils/daily');
+  const at = new Date('2026-10-21T10:00:00').getTime();
+  const quiz = [{ subject: 'math', at, total: 260, correct: 202, units: [
+    { unit: 4, total: 250, correct: 199 }, // 79.6% → 80%，算掌握，不是薄弱
+    { unit: 6, total: 5, correct: 3 },     // 60%
+    { unit: 7, total: 2, correct: 0 },     // 题少不下结论
+  ] }];
+  assert.strictEqual(MASTERY.weakest(quiz).unit, 6);
+  assert.strictEqual(WB.weakUnit(quiz, '2026-10-19'), '数学第6单元');
+  assert.strictEqual(DAILY.weakUnit(quiz).label, '数学第6单元');
+  reset();
+  ['2026-10-19', '2026-10-20'].forEach(d => seedDay(d, 1, mustIds(d)(1))); // 周报只在有打卡的周给「需关注」
+  const g = REPORT.weeklyDigest({ records: store.getRecords(), grade: 1, quizHistory: quiz }, '2026-10-19');
+  assert(g.attention.some(a => a.indexOf('「数学第6单元」') === 0), JSON.stringify(g.attention));
+  assert.strictEqual(MASTERY.weakest([]), null);
 });
 
 console.log('— 存储：打卡记录按年分片 + 读缓存 + 写失败可见 —');
