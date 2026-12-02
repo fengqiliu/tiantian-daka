@@ -62,7 +62,7 @@ Page({
       wish,
       redemptions: SHOP.getRedemptions().slice(0, 6).map(rd => ({
         ...rd,
-        dateLabel: D.dateLabel(D.formatDate(new Date(rd.at))),
+        dateLabel: D.dateLabel(D.dateOfTs(rd.at)),
       })),
     });
   },

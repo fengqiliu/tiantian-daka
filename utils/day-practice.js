@@ -6,7 +6,7 @@ const SUBJ = require('./subjects');
 const sumOf = list => list.reduce((a, x) => ({ total: a.total + (x.total || 0), correct: a.correct + (x.correct || 0) }), { total: 0, correct: 0 });
 const score = s => '答对 ' + s.correct + '/' + s.total;
 // 小卷历史只有今日一练的条目带 date，其余按完成时间换算成本地日期
-const quizDate = q => q.date || (typeof q.at === 'number' ? D.formatDate(new Date(q.at)) : '');
+const quizDate = q => q.date || D.dateOfTs(q.at);
 
 function dayPractice(data, date) {
   if (!date) return [];

@@ -154,7 +154,7 @@ function weeklyDigest(data, monday) {
 
   const ds = drillSummary(data.drillSessions || [], 7, sunday);
   const drill = { count: ds.count, total: ds.total, correct: ds.correct, accuracy: ds.accuracy };
-  const quizIn = (data.quizHistory || []).filter(q => inWeek(D.formatDate(new Date(q.at))));
+  const quizIn = (data.quizHistory || []).filter(q => inWeek(D.dateOfTs(q.at)));
   const quiz = { count: quizIn.length, labels: quizIn.map(q => q.label) };
   // 今日一练：本周做过的天数（同一天两个科目只算一天）
   const daily = { days: new Set((data.quizHistory || []).filter(q => q.daily && q.date && inWeek(q.date)).map(q => q.date)).size };

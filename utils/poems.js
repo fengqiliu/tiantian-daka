@@ -103,13 +103,21 @@ const LIB = {
   ],
 };
 
-// 背过的诗：古诗打卡的 note 为「会背《A》、会背《B》」（同日多首累计），拆开逐首算
+// ── 古诗打卡 note 格式（读写都只在这里）：同日多首累计为「会背《A》、会背《B》」──
+const SEP = '、';
+const itemOf = title => '会背《' + title + '》';
+// 某条记录里背过的诗名（不是古诗打卡返回 []）
+function titlesIn(r) {
+  if (!r || r.taskId !== 'chinese_poem' || !r.note) return [];
+  return r.note.split(SEP).map(s => /^会背《(.+)》$/.exec(s)).filter(Boolean).map(m => m[1]);
+}
+// 当天再背一首：在已有 note 后追加
+function appendNote(note, title) { return note ? note + SEP + itemOf(title) : itemOf(title); }
+
+// 背过的诗 { 标题: true }
 function masteredTitles(records) {
   const out = {};
-  (records || []).forEach(r => {
-    if (!r || r.taskId !== 'chinese_poem' || !r.note) return;
-    r.note.split('、').forEach(s => { const m = /^会背《(.+)》$/.exec(s); if (m) out[m[1]] = true; });
-  });
+  (records || []).forEach(r => titlesIn(r).forEach(t => { out[t] = true; }));
   return out;
 }
 
@@ -120,11 +128,8 @@ function termOf(date) { const m = Number(String(date).slice(5, 7)); return m >= 
 function lastRecited(records) {
   const out = {};
   (records || []).forEach(r => {
-    if (!r || r.taskId !== 'chinese_poem' || !r.note || !r.date) return;
-    r.note.split('、').forEach(s => {
-      const m = /^会背《(.+)》$/.exec(s);
-      if (m && !(out[m[1]] >= r.date)) out[m[1]] = r.date;
-    });
+    if (!r || !r.date) return;
+    titlesIn(r).forEach(t => { if (!(out[t] >= r.date)) out[t] = r.date; });
   });
   return out;
 }
@@ -151,4 +156,4 @@ function recommend(records, date) {
   return old ? { ...old, review: true } : null;
 }
 
-module.exports = { ...LIB, masteredTitles, lastRecited, daysBetween, termOf, recommend, REVIEW_GAP };
+module.exports = { ...LIB, appendNote, masteredTitles, lastRecited, daysBetween, termOf, recommend, REVIEW_GAP };

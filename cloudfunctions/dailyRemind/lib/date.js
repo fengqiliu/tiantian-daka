@@ -14,6 +14,9 @@ function parseDate(s) {
 
 function todayStr() { return formatDate(new Date()); }
 
+// 毫秒时间戳 → 本地日期（小卷历史、兑换记录等只存了 at 的条目）；不是数字返回 ''
+function dateOfTs(ms) { return typeof ms === 'number' ? formatDate(new Date(ms)) : ''; }
+
 function addDays(s, n) {
   const d = parseDate(s);
   d.setDate(d.getDate() + n);
@@ -49,6 +52,6 @@ function greeting(hour) {
 }
 
 module.exports = {
-  WEEK_CN, formatDate, parseDate, todayStr, addDays,
+  WEEK_CN, formatDate, parseDate, todayStr, dateOfTs, addDays,
   dayOfWeek, isWeekend, weekLabel, mondayOf, dateLabel, greeting,
 };

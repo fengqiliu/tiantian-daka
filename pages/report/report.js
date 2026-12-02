@@ -156,7 +156,7 @@ Page({
       .slice(0, 5)
       .map(h => ({
         ...h,
-        dateLabel: D.dateLabel(D.formatDate(new Date(h.at))),
+        dateLabel: D.dateLabel(D.dateOfTs(h.at)),
         subjectName: SUBJ.nameOf(h.subject),
       }));
 

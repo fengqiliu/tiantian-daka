@@ -19,13 +19,7 @@ Page({
 
   onLoad() {
     this.date = D.todayStr();
-    const done = {}; // 今天已背的诗
-    // 同一天背多首时 note 累计为「会背《A》、会背《B》」，要拆开逐首判断
-    // （之前按整条 note 匹配，背了两首后重新进入页面两首都显示没背，可以重复计数）
-    C.getDayRecords(this.date).forEach(r => {
-      if (r.taskId === 'chinese_poem' && r.note) r.note.split('、').forEach(s => { done[s] = true; });
-    });
-    // 历史上背过的（任意一天打过卡）：「已会背 N 首」
+    // 历史上背过的（任意一天打过卡）：「已会背 N 首」；最近一次是今天的就是今天已背（同日多首逐首判断）
     const all = store.getRecords();
     const ever = POEMS.masteredTitles(all);
     const last = POEMS.lastRecited(all);
@@ -37,7 +31,7 @@ Page({
         ...p,
         termHead: i === 0 || all[i - 1].term !== p.term ? TERM_NAME[p.term] || p.term : '',
         text: p.lines.join('\n'),
-        doneToday: !!done['会背《' + p.title + '》'],
+        doneToday: last[p.title] === this.date,
         mastered: !!ever[p.title],
         lastAgo: last[p.title] ? ago(last[p.title]) : '',
       })),
@@ -68,8 +62,7 @@ Page({
     // 同日多首累计：value 逐次 +1，note 追加标题（勋章按累计首数判定）
     const existing = C.getDayRecords(this.date).find(r => r.taskId === 'chinese_poem');
     const count = existing ? (existing.value.n || 0) + 1 : 1;
-    const note = existing && existing.note ? existing.note + '、会背《' + poem.title + '》' : '会背《' + poem.title + '》';
-    C.upsertRecord(this.date, 'chinese_poem', count, 3, note);
+    C.upsertRecord(this.date, 'chinese_poem', count, 3, POEMS.appendNote(existing && existing.note, poem.title));
     AWARD.award();
     cloud.syncAll();
     const poems = this.data.poems.map(p => (p.id === poem.id ? { ...p, doneToday: true, mastered: true, lastAgo: '今天背过' } : p));
