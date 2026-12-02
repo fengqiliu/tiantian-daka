@@ -19,9 +19,11 @@ Page({
 
   onLoad() {
     this.date = D.todayStr();
-    // 历史上背过的（任意一天打过卡）：「已会背 N 首」；最近一次是今天的就是今天已背（同日多首逐首判断）
+    // 历史上背过的（任意一天打过卡）：「已会背 N 首」
     const all = store.getRecords();
     const ever = POEMS.masteredTitles(all);
+    // 今天已背：只看今天的记录（同日多首逐首判断）；不用「最近一次 = 今天」，设备时间回拨或导入了更晚的记录时会判错
+    const today = POEMS.masteredTitles(C.getDayRecords(this.date));
     const last = POEMS.lastRecited(all);
     const ago = d => { const n = POEMS.daysBetween(d, this.date); return n <= 0 ? '今天背过' : n === 1 ? '昨天背过' : n + ' 天前背过'; };
     this.setData({
@@ -31,7 +33,7 @@ Page({
         ...p,
         termHead: i === 0 || all[i - 1].term !== p.term ? TERM_NAME[p.term] || p.term : '',
         text: p.lines.join('\n'),
-        doneToday: last[p.title] === this.date,
+        doneToday: !!today[p.title],
         mastered: !!ever[p.title],
         lastAgo: last[p.title] ? ago(last[p.title]) : '',
       })),

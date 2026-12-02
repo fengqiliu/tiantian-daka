@@ -85,6 +85,20 @@ t('首页古诗任务卡：没打卡时显示「推荐背《…》」，打卡�
   home.onShow();
   assert.strictEqual(poemCard(home).hint, '');
 });
+t('古诗：存在比今天更晚的打卡（设备时间回拨 / 导入备份）时，今天背过的仍显示已背、不能重复计数', () => {
+  child(1);
+  const first = POEMS.poems[0];
+  C.upsertRecord(D.addDays(today(), 3), 'chinese_poem', 1, 3, '会背《' + first.title + '》');
+  let p = load('pages/poems/poems');
+  p.onLoad();
+  assert.strictEqual(p.data.poems[0].doneToday, false, '今天还没背');
+  p.onRecite(tap({ id: first.id }));
+  p = load('pages/poems/poems');
+  p.onLoad();
+  assert.strictEqual(p.data.poems[0].doneToday, true, '重新进入仍显示今天已背');
+  p.onRecite(tap({ id: first.id }));
+  assert.strictEqual(C.getDayRecords(today()).find(r => r.taskId === 'chinese_poem').value.n, 1, '没有重复计数');
+});
 t('古诗温故：全都会背后，首页与古诗页推荐最久没背的一首', () => {
   child(1);
   const titles = POEMS.poems.map(p => p.title);

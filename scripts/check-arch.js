@@ -23,7 +23,8 @@ function listJs(dir) {
 }
 
 // 去掉注释后再找 require / wx 调用，避免注释里的示例触发误报
-const stripComments = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
+// 行注释只认行首或空白后的 //，字符串里的 'a//b'、URL 不会被截断（字符串里带「空格 + //」的写法目前没有）
+const stripComments = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 const requiresOf = src => [...stripComments(src).matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map(m => m[1]);
 
 function resolve(from, spec) {
@@ -54,7 +55,8 @@ client.forEach(f => {
   for (const m of code.matchAll(/^const\s+(\{[^}]+\}|[\w$]+)\s*=\s*require\([^)]*\);?[^\n]*$/gm)) {
     const rest = code.slice(0, m.index) + code.slice(m.index + m[0].length);
     const names = m[1].startsWith('{') ? m[1].slice(1, -1).split(',').map(x => x.split(':').pop().trim()).filter(Boolean) : [m[1]];
-    names.filter(n => !new RegExp('(^|[^\\w$.])' + n.replace(/\$/g, '\\$') + '(?![\\w$])').test(rest))
+    // 前面不是标识符字符或「单个点」（属性访问 a.X 不算用到；展开 ...X 算）
+    names.filter(n => !new RegExp('(^|[^\\w$.]|\\.\\.\\.)' + n.replace(/\$/g, '\\$') + '(?![\\w$])').test(rest))
       .forEach(n => errors.push(`R5 ${f} require 了 ${n} 但没有用到`));
   }
 
