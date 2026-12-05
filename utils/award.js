@@ -16,4 +16,8 @@ function award(today) {
   return fresh;
 }
 
-module.exports = { award };
+// 新勋章的提示文案（各页面统一）：label 用在完成页，toast 接在页面原有的成功提示后面
+function label(fresh) { return fresh && fresh.length ? fresh[0].emoji + ' ' + fresh[0].name : ''; }
+function toast(fresh, base) { return fresh && fresh.length ? base + '，获得新勋章 ' + label(fresh) : base; }
+
+module.exports = { award, label, toast };

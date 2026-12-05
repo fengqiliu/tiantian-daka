@@ -87,8 +87,7 @@ Page({
     const idx = this.data.idx + 1;
     if (idx >= this.data.total) {
       // 一组练完：检查勋章（「小小字典」：一个牌组全部掌握），并把进度同步上云
-      const b = AWARD.award()[0];
-      this.setData({ sessionKnown, phase: 'done', newBadge: b ? b.emoji + ' ' + b.name : '' });
+      this.setData({ sessionKnown, phase: 'done', newBadge: AWARD.label(AWARD.award()) });
       cloud.syncAll();
       if (this.assignId) {
         cloud.assignDone(this.assignId, this.data.total, sessionKnown);

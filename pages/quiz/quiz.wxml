@@ -58,6 +58,7 @@
       <view class="qz-done-emoji">{{verdict.emoji}}</view>
       <view class="h1">{{verdict.label}}</view>
       <view class="muted">答对 {{correctCount}}/{{total}} 题 · 错题下次会自动重练</view>
+      <view class="qz-badge" wx:if="{{newBadge}}">获得新勋章 {{newBadge}}</view>
       <view class="qz-breakdown" wx:if="{{breakdown.length}}">
         <view class="qz-bd-row" wx:for="{{breakdown}}" wx:key="unit">
           <view>{{item.label}}</view>

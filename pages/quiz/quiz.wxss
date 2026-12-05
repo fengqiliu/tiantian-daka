@@ -72,3 +72,12 @@
   color: #8A5A00;
   line-height: 1.5;
 }
+.qz-badge {
+  display: inline-block;
+  margin-top: 20rpx;
+  background: #FFF1DC;
+  color: #FF8A00;
+  font-weight: 600;
+  border-radius: 999rpx;
+  padding: 10rpx 28rpx;
+}

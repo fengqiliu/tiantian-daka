@@ -32,6 +32,7 @@ Page({
     verdict: null,
     mode: 'unit', // unit：按科目/单元组 10 题 | sprint：期末冲刺 20 题 | wrong：只练某单元错题
     breakdown: [], // 冲刺卷分单元结果
+    newBadge: '',  // 这张卷拿到的新勋章（完成页显示）
     historyLine: '',
     wrongCount: 0,
   },
@@ -130,7 +131,7 @@ Page({
   _play(mode, { cards, total }) {
     this._results = [];
     this.setData({
-      mode, breakdown: [],
+      mode, breakdown: [], newBadge: '',
       phase: 'play', cards, total,
       idx: 0, answered: 0, correctCount: 0,
       feedback: '', optStates: [],
@@ -225,7 +226,7 @@ Page({
         ...(sprint ? { sprint: true } : {}),
       });
       const sprintStars = sprint ? this._checkinSprint() : 0;
-      AWARD.award(); // 小卷类勋章（小卷迷 / 满分小卷 / 单元点灯人）当场发放，此前只有冲刺卷打卡时才判定
+      const newBadge = AWARD.label(AWARD.award()); // 小卷类勋章（小卷迷 / 满分小卷 / 单元点灯人）当场发放，完成页显示
       if (this.assignId) {
         cloud.assignDone(this.assignId, this.data.total, this.data.correctCount);
         this.assignId = '';
@@ -233,7 +234,7 @@ Page({
       }
       cloud.syncAll(); // 小卷历史上云，家长报告可见（节流 1 分钟，静默失败）
       const rows = breakdown.map(row => ({ ...row, mark: SUBJ.MASTERY_MARK[row.mastered ? 'mastered' : 'practice'] }));
-      this.setData({ phase: 'done', verdict: v, breakdown: sprint ? rows : [] });
+      this.setData({ phase: 'done', verdict: v, breakdown: sprint ? rows : [], newBadge });
       if (sprintStars) wx.showToast({ title: '期末冲刺打卡 +' + sprintStars + ' ⭐', icon: 'none' });
       this.refreshMeta();
     } else {

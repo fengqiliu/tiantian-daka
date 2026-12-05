@@ -126,6 +126,8 @@ t('任务打卡：保存记录、提示星星并返回', () => {
   const rec = store.getRecords().find(r => r.taskId === 'pe_rope');
   assert.deepStrictEqual([rec.stars, rec.value.n], [3, T.generateDailyTasks(2, today()).find(x => x.id === 'pe_rope').target]);
   assert(ui.navs.includes('back'));
+  // 第一次打卡拿到勋章：提示里星星和勋章都有（此前只显示勋章表情，看不到得了几颗星）
+  assert.strictEqual(ui.toasts.pop(), '打卡成功 +3 ⭐，获得新勋章 🎉 第一次的勇气');
 });
 t('屏幕时间：家长不确认就不保存', () => {
   child(2);
@@ -286,12 +288,19 @@ t('勋章当场发放并通知家长：做完普通小卷拿「小卷满分」�
     }
     assert(store.getBadges().some(b => b.id === 'quiz_perfect'), '做完小卷当场发勋章：' + JSON.stringify(store.getBadges()));
     assert(sent.some(s => s.indexOf('「') > -1), '通知了家长：' + JSON.stringify(sent));
+    assert.strictEqual(p.data.newBadge, '💯 满分小卷', '完成页告诉孩子拿到了什么勋章');
+    p.onStart(); // 再做一张：没有新勋章时完成页不再显示
+    assert.strictEqual(p.data.newBadge, '');
     store.saveBadges(store.getBadges().concat([{ id: 'streak_100', earnedAt: 1 }])); // 50⭐ 够换零食
     const shop = load('pages/shop/shop');
     shop.onLoad({});
     ui.modalAnswer = true;
+    ui.toasts.length = 0;
     shop.onRedeem(tap({ id: 'r-snack' }));
     assert(store.getBadges().some(b => b.id === 'first_redeem'), '兑换后当场发「第一次兑换」');
+    assert.strictEqual(ui.toasts.pop(), '兑换成功！找爸妈领取 🎉，获得新勋章 🛍️ 兑换初体验');
+    shop.onRedeem(tap({ id: 'r-snack' }));
+    assert.strictEqual(ui.toasts.pop(), '兑换成功！找爸妈领取 🎉', '没有新勋章时只有原提示');
   } finally {
     cloudMod.notifyParents = orig;
   }

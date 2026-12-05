@@ -177,9 +177,9 @@ Page({
     const inList = T.generateDailyTasks(grade, this.date).find(t => t.id === 'english_listen');
     const task = inList || T.buildTask('english_listen', grade, true);
     C.upsertRecord(this.date, 'english_listen', task.target, stars, '跟读教室 ' + comp.recorded + '/' + comp.total + ' 句 · Unit ' + this.unit.unit);
-    AWARD.award();
+    const fresh = AWARD.award();
     cloud.syncAll();
-    wx.showToast({ title: '打卡成功 +' + stars + ' ⭐', icon: 'none' });
+    wx.showToast({ title: AWARD.toast(fresh, '打卡成功 +' + stars + ' ⭐'), icon: 'none' });
     setTimeout(() => wx.navigateBack(), 700);
   },
 });

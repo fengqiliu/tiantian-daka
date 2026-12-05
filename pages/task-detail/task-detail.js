@@ -202,11 +202,7 @@ Page({
       }
       try { wx.vibrateShort({ type: 'light' }); } catch (e) { /* 老基础库忽略 */ }
       const fresh = AWARD.award();
-      if (fresh.length) {
-        wx.showToast({ title: '获得新勋章 ' + fresh[0].emoji, icon: 'none' });
-      } else {
-        wx.showToast({ title: (this.makeup ? '补打卡成功 +1' : '打卡成功 +' + stars) + ' ⭐', icon: 'none' });
-      }
+      wx.showToast({ title: AWARD.toast(fresh, (this.makeup ? '补打卡成功 +1' : '打卡成功 +' + stars) + ' ⭐'), icon: 'none' });
       cloud.syncAll(); // 静默增量同步
       setTimeout(() => wx.navigateBack(), 700);
     };

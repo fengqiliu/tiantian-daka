@@ -178,12 +178,12 @@ Page({
     // 今日一练记入口算会话 / 小卷历史（家长报告可见）；不算"错题复习"，不影响错题克星勋章
     if (this.mode === 'today') DAILY.record(this._results, this.today);
     else RV.logSession(this.today, this.data.total, this.data.correctCount);
-    const b = AWARD.award()[0];
+    const fresh = AWARD.award();
     cloud.syncAll(); // 新勋章上云（节流 1 分钟，静默失败）
     this.setData({
       phase: 'done',
       remaining: this.mode === 'today' ? 0 : RV.dueCount(this.today),
-      newBadge: b ? b.emoji + ' ' + b.name : '',
+      newBadge: AWARD.label(fresh),
     });
   },
 

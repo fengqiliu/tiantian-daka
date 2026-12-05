@@ -136,9 +136,9 @@ Page({
     const note = '口算挑战 正确 ' + this.data.correctCount + '/' + answered + (prev ? '（今日累计 ' + total + ' 题）' : '');
     C.upsertRecord(this.date, 'math_calc', total, Math.max(stars, prev ? prev.stars : 0), note);
     AR.saveSession({ date: this.date, level: this.level, total: answered, correct: this.data.correctCount }); // 供家长报告看趋势
-    AWARD.award();
+    const fresh = AWARD.award();
     cloud.syncAll();
-    wx.showToast({ title: '打卡成功 +' + stars + ' ⭐', icon: 'none' });
+    wx.showToast({ title: AWARD.toast(fresh, '打卡成功 +' + stars + ' ⭐'), icon: 'none' });
     setTimeout(() => wx.navigateBack(), 700);
   },
 

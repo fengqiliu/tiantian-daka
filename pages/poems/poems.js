@@ -65,10 +65,10 @@ Page({
     const existing = C.getDayRecords(this.date).find(r => r.taskId === 'chinese_poem');
     const count = existing ? (existing.value.n || 0) + 1 : 1;
     C.upsertRecord(this.date, 'chinese_poem', count, 3, POEMS.appendNote(existing && existing.note, poem.title));
-    AWARD.award();
+    const fresh = AWARD.award();
     cloud.syncAll();
     const poems = this.data.poems.map(p => (p.id === poem.id ? { ...p, doneToday: true, mastered: true, lastAgo: '今天背过' } : p));
     this.setData({ poems, masteredCount: poems.filter(p => p.mastered).length });
-    wx.showToast({ title: '真棒！+' + 3 + ' ⭐', icon: 'none' });
+    wx.showToast({ title: AWARD.toast(fresh, '真棒！+3 ⭐'), icon: 'none' });
   },
 });

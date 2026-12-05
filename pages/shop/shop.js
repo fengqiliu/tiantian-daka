@@ -84,9 +84,9 @@ Page({
         const r = SHOP.redeem(reward, earned);
         if (r.ok) {
           try { wx.vibrateShort({ type: 'light' }); } catch (e) { /* 忽略 */ }
-          AWARD.award(); // 「兑换初体验」当场发放
+          const fresh = AWARD.award(); // 「兑换初体验」当场发放
           cloud.syncAll(); // 兑换账本上云，家长端撤销与跨设备余额一致
-          wx.showToast({ title: '兑换成功！找爸妈领取 🎉', icon: 'none' });
+          wx.showToast({ title: AWARD.toast(fresh, '兑换成功！找爸妈领取 🎉'), icon: 'none' });
           this.refresh();
         } else {
           wx.showToast({ title: '积分不足', icon: 'none' });
