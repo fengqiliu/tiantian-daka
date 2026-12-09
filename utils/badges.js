@@ -53,30 +53,40 @@ const BADGE_DEFS = [
 
 // 每次打卡保存后调用：评估新勋章并落盘，返回本次新获得列表
 // today 参数可注入（测试用），生产环境省略
-// 判定上下文：打卡记录来自参数，练习类数据读本机（勋章只在孩子手机上判定）
-function contextOf(records, profile, today) {
-  const grade = (profile && Number(profile.grade)) || 3;
+// 判定上下文只读传入的数据 data = { records, grade, quizHistory, drillSessions, reviewLog, dailyLog, flashcards, redemptions? }
+// （形状同 CTX.scope()），孩子端与家长端（读孩子同步过来的缓存）都能算；redemptions 不同步，家长端没有时为 undefined
+function contextOf(data, today) {
+  const records = data.records || [];
+  const quiz = data.quizHistory || [];
   return {
     totalRecords: records.length,
     streak: C.streaks(records, today),
     sum: ids => C.aggregateSum(records, ids),
-    hasPerfectDay: C.hasPerfectDay(records, grade),
-    hasFullWeek: C.hasFullWeek(records, grade, today),
-    // 练习勋章上下文：兑换/小卷/背诗/口算会话
-    redemptions: store.getRedemptions().length,
-    quizSessions: store.getQuizHistory(),
-    drillPerfectCount: store.getDrillHistory().filter(s => (s.total || 0) >= 10 && s.correct === s.total).length,
+    hasPerfectDay: C.hasPerfectDay(records, data.grade),
+    hasFullWeek: C.hasFullWeek(records, data.grade, today),
+    redemptions: Array.isArray(data.redemptions) ? data.redemptions.length : undefined,
+    quizSessions: quiz,
+    drillPerfectCount: (data.drillSessions || []).filter(s => (s.total || 0) >= 10 && s.correct === s.total).length,
     poemCount: C.aggregateSum(records, ['chinese_poem']),
-    reviewDays: store.getReviewLog().length,
+    reviewDays: (data.reviewLog || []).length,
     // 单元星图按需计算（延迟 require：quiz 依赖题库，只有用到时才加载）
-    starMap: () => require('./quiz').starMap(store.getQuizHistory()),
-    flashFullDecks: () => require('./flashcards').summary().fullDecks,
-    dailyStreak: () => require('./daily').streak(store.getQuizHistory(), today || require('./date').todayStr(), store.getDailyLog()),
+    starMap: () => require('./quiz').starMap(quiz),
+    flashFullDecks: () => require('./flashcards').summary(data.flashcards || {}).fullDecks,
+    dailyStreak: () => require('./daily').streak(quiz, today || require('./date').todayStr(), data.dailyLog || []),
+  };
+}
+
+// 本机（孩子端）判定用的数据
+function localData(records, profile) {
+  return {
+    records, grade: (profile && Number(profile.grade)) || 3,
+    quizHistory: store.getQuizHistory(), drillSessions: store.getDrillHistory(), reviewLog: store.getReviewLog(),
+    dailyLog: store.getDailyLog(), flashcards: store.getFlashcards(), redemptions: store.getRedemptions(),
   };
 }
 
 function evaluate(records, profile, today) {
-  const ctx = contextOf(records, profile, today);
+  const ctx = contextOf(localData(records, profile), today);
   const earned = store.getBadges();
   const have = new Set(earned.map(b => b.id));
   const fresh = [];
@@ -106,15 +116,17 @@ function badgeWall(records, profile, badgesList) {
   }));
 }
 
-// 还没拿到的计数类勋章进度（孩子端；家长手机上没有孩子的兑换等本机数据，不算）
-// → { [id]: { cur, target, unit, pct } }，cur 不超过 target
-function progress(records, profile, today) {
-  const ctx = contextOf(records, profile, today);
-  const have = new Set(store.getBadges().map(b => b.id));
+// 还没拿到的计数类勋章进度：data 同 contextOf（页面传 CTX.scope()，含 badges 已获列表；孩子端另带 redemptions）
+// → { [id]: { cur, target, unit, pct } }，cur 不超过 target；算不出的（家长端的兑换次数）不给
+function progress(data, today) {
+  const ctx = contextOf(data, today);
+  const have = new Set((data.badges || []).map(b => b.id));
   const out = {};
   BADGE_DEFS.forEach(def => {
     if (!def.goal || have.has(def.id)) return;
-    const cur = Math.min(def.goal.target, Math.max(0, Math.floor(def.goal.of(ctx) || 0)));
+    const v = def.goal.of(ctx);
+    if (typeof v !== 'number' || isNaN(v)) return;
+    const cur = Math.min(def.goal.target, Math.max(0, Math.floor(v)));
     out[def.id] = { cur, target: def.goal.target, unit: def.goal.unit, pct: Math.floor(cur * 100 / def.goal.target) };
   });
   return out;

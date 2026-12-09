@@ -120,7 +120,7 @@
   <view class="sec-header row" style="padding: 8rpx 32rpx 16rpx;">
     <text class="h2">勋章墙</text>
   </view>
-  <view class="muted sm-tip" wx:if="{{nextBadge}}">{{nextBadge}}，加油！</view>
+  <view class="muted sm-tip" wx:if="{{nextBadge}}">{{nextBadge}}</view>
   <view class="wall">
     <view wx:for="{{wall}}" wx:key="id" class="badge {{item.earned ? 'on' : ''}}">
       <view class="badge-emoji">{{item.earned ? item.emoji : '❓'}}</view>

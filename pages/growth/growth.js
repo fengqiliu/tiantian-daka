@@ -19,7 +19,7 @@ Page({
     week: null,
     bars: [],
     wall: [],
-    nextBadge: '', // 离最近一枚勋章还差多少（孩子端）
+    nextBadge: '', // 离最近一枚勋章还差多少（家长端读孩子同步的数据）
   },
 
   onShow() {
@@ -75,8 +75,8 @@ Page({
       ? '🌟 心愿「' + wish.reward.name + '」' + (wish.ready ? '可以兑换啦' : '还差 ' + wish.shortage + ' 积分')
       : '💰 ' + shopBal.balance + ' 积分可兑换奖品零食';
 
-    // 勋章进度（仅孩子端：兑换、口算满分等数据只在孩子手机上）
-    const prog = s.readOnly ? {} : B.progress(records, s.profile);
+    // 勋章进度：读 scope 数据，家长端看到的是孩子同步过来的进度；兑换记录不同步，只有孩子端算「兑换初体验」
+    const prog = B.progress(s.readOnly ? s : { ...s, redemptions: SHOP.getRedemptions() });
     const near = B.nearest(prog);
     const wall = B.badgeWall(records, { grade }, s.badges).map(w => {
       const p = prog[w.id];
@@ -90,7 +90,7 @@ Page({
       week: { achieved: week.achieved, days: week.days },
       bars,
       wall,
-      nextBadge: near ? near.emoji + ' 离「' + near.name + '」还差 ' + (near.target - near.cur) + ' ' + near.unit : '',
+      nextBadge: near ? near.emoji + ' 离「' + near.name + '」还差 ' + (near.target - near.cur) + ' ' + near.unit + (s.readOnly ? '' : '，加油！') : '',
       quizHint,
       wrongHint,
       termHint: TERM.periodAt(D.todayStr()).label + ' · 打卡、累计与勋章总结',
