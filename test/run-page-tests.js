@@ -791,6 +791,25 @@ t('成长页单元星图：全册单元按星级点亮，点单元直达小卷�
   g.onStarUnit(tap({ subject: 'math', unit: 6 }));
   assert.strictEqual(ui.navs.length, before, '家长端不跳转');
 });
+t('成长页勋章进度：没拿到的计数类勋章显示「4/6 首」，顶部提示最接近的一枚；家长端不显示', () => {
+  child(1);
+  for (let i = 0; i < 4; i++) C.upsertRecord(D.addDays(today(), -i), 'chinese_poem', 1, 3, '');
+  require('../utils/award').award(); // 真实打卡流程每次都会判定勋章
+  let g = load('pages/growth/growth');
+  g.onShow();
+  const poem = g.data.wall.find(w => w.id === 'poem_6');
+  assert.deepStrictEqual([poem.progress, poem.pct], ['4/6 首', 66]);
+  assert.strictEqual(g.data.wall.find(w => w.id === 'first_checkin').progress, '', '已获得的不显示进度');
+  assert.strictEqual(g.data.nextBadge, '📜 离「背诗小能手」还差 2 首');
+  const records = store.getRecordsRaw();
+  store.clearAll();
+  store.saveProfile({ role: 'parent', grade: 0, nickname: '妈妈', onboarded: true });
+  store.saveChildData({ role: 'child', grade: 1 }, records, [], null, null);
+  g = load('pages/growth/growth');
+  g.onShow();
+  assert.strictEqual(g.data.nextBadge, '');
+  assert(g.data.wall.every(w => !w.progress));
+});
 t('学期报告：显示本学期各单元掌握与期末冲刺次数', () => {
   child(1);
   QZ.saveHistory({ subject: 'math', total: 20, correct: 18, label: '优秀', sprint: true, units: [{ unit: 5, total: 10, correct: 10 }, { unit: 6, total: 10, correct: 8 }] });

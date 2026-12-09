@@ -19,6 +19,7 @@ Page({
     week: null,
     bars: [],
     wall: [],
+    nextBadge: '', // 离最近一枚勋章还差多少（孩子端）
   },
 
   onShow() {
@@ -74,13 +75,22 @@ Page({
       ? '🌟 心愿「' + wish.reward.name + '」' + (wish.ready ? '可以兑换啦' : '还差 ' + wish.shortage + ' 积分')
       : '💰 ' + shopBal.balance + ' 积分可兑换奖品零食';
 
+    // 勋章进度（仅孩子端：兑换、口算满分等数据只在孩子手机上）
+    const prog = s.readOnly ? {} : B.progress(records, s.profile);
+    const near = B.nearest(prog);
+    const wall = B.badgeWall(records, { grade }, s.badges).map(w => {
+      const p = prog[w.id];
+      return { ...w, progress: p ? p.cur + '/' + p.target + ' ' + p.unit : '', pct: p ? p.pct : 0 };
+    });
+
     this.setData({
       totalStars: total,
       rank,
       streak: C.streaks(records),
       week: { achieved: week.achieved, days: week.days },
       bars,
-      wall: B.badgeWall(records, { grade }, s.badges),
+      wall,
+      nextBadge: near ? near.emoji + ' 离「' + near.name + '」还差 ' + (near.target - near.cur) + ' ' + near.unit : '',
       quizHint,
       wrongHint,
       termHint: TERM.periodAt(D.todayStr()).label + ' · 打卡、累计与勋章总结',

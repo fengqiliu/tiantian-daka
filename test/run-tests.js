@@ -155,6 +155,24 @@ t('首次打卡 → 第一次的勇气；重复评估不再触发', () => {
   fresh = B.evaluate(store.getRecords(), { grade: 3 }, '2026-10-05');
   assert.strictEqual(fresh.length, 0);
 });
+t('勋章进度：计数类勋章的门槛只写在 goal 里，达成判定与进度同源；拿到的不再显示进度', () => {
+  reset();
+  // 每个 goal 勋章的达成判定恰好等于「数到门槛」
+  B.BADGE_DEFS.filter(d => d.goal).forEach(d => {
+    const at = ctxVal => d.check({ totalRecords: ctxVal, streak: { current: ctxVal, best: 0 }, sum: () => ctxVal, redemptions: ctxVal,
+      quizSessions: new Array(ctxVal).fill({}), poemCount: ctxVal, drillPerfectCount: ctxVal, reviewDays: ctxVal, dailyStreak: () => ctxVal });
+    assert.deepStrictEqual([at(d.goal.target - 1), at(d.goal.target)], [false, true], d.id + ' 门槛');
+  });
+  for (let i = 0; i < 4; i++) C.upsertRecord(D.addDays('2026-10-05', i), 'chinese_poem', 1, 3, ''); // 4 首、连续 4 天
+  const p = B.progress(store.getRecords(), { grade: 1 }, '2026-10-08');
+  assert.deepStrictEqual(p.poem_6, { cur: 4, target: 6, unit: '首', pct: 66 });
+  assert.deepStrictEqual([p.streak_7.cur, p.streak_7.target], [4, 7]);
+  assert(!p.perfect_day, '不是计数类的不给进度');
+  assert.strictEqual(B.nearest(p).id, 'poem_6', '最接近的一枚：66% 的背诗胜过 57% 的连续 7 天');
+  B.evaluate(store.getRecords(), { grade: 1 }, '2026-10-08');
+  assert(!B.progress(store.getRecords(), { grade: 1 }, '2026-10-08').first_checkin, '已获得的不再给进度');
+  assert.strictEqual(B.nearest({}), null);
+});
 t('连续 7 天 → 一周坚持王（+5 星）', () => {
   reset();
   for (let i = 0; i < 7; i++) C.upsertRecord(D.addDays('2026-10-05', i), 'habit_sleep', 1, 2, '');

@@ -120,11 +120,16 @@
   <view class="sec-header row" style="padding: 8rpx 32rpx 16rpx;">
     <text class="h2">勋章墙</text>
   </view>
+  <view class="muted sm-tip" wx:if="{{nextBadge}}">{{nextBadge}}，加油！</view>
   <view class="wall">
     <view wx:for="{{wall}}" wx:key="id" class="badge {{item.earned ? 'on' : ''}}">
       <view class="badge-emoji">{{item.earned ? item.emoji : '❓'}}</view>
       <view class="badge-name">{{item.name}}</view>
       <view class="badge-desc muted">{{item.earned ? '已获得 🎉' : item.desc}}</view>
+      <view class="badge-prog" wx:if="{{!item.earned && item.progress}}">
+        <view class="badge-bar"><view class="badge-bar-fill" style="width: {{item.pct}}%"></view></view>
+        <view class="badge-prog-text">{{item.progress}}</view>
+      </view>
       <view class="badge-bonus" wx:if="{{item.bonus > 0}}">+{{item.bonus}} ⭐</view>
     </view>
   </view>
