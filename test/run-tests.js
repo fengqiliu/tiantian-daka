@@ -1699,6 +1699,21 @@ t('日历当天练习：汇总今日一练 / 口算 / 小卷 / 错题复习，�
   assert.deepStrictEqual(DP.dayPractice({ dailyLog: ['2026-11-20'] }, '2026-11-20').map(x => x.detail), ['做完了'], '小卷历史被挤掉时今日一练仍显示');
 });
 
+t('明天预告：轮换任务、周末、放假与开学都说清楚，必做在前，最多列 3 个', () => {
+  const TMR = require('../utils/tomorrow');
+  const line = (g, d) => TMR.line(TMR.preview(g, d));
+  assert.strictEqual(line(1, '2026-12-15'), '明天周三 · 多了 📜古诗古文背诵');
+  assert.strictEqual(line(1, '2026-12-16'), '明天周四 · 多了 ✍️写字练字');
+  const sat = TMR.preview(1, '2026-12-18');
+  assert(sat.title.indexOf('周末') > -1, sat.title);
+  const mon = TMR.preview(3, '2026-12-20');
+  assert.strictEqual(mon.title, '明天周一上学，记得整理书包 🎒');
+  assert.strictEqual(mon.extras[0].must, true, '必做（跳绳）排在前面');
+  assert(line(1, '2027-01-22').indexOf('开始放寒假') > -1 && line(1, '2027-01-22').indexOf(' 等 ') > -1, '超过 3 项只列 3 个');
+  assert.strictEqual(TMR.preview(1, '2027-02-21').title, '明天周一开学啦 🎒');
+  assert.strictEqual(TMR.preview(1, '2026-12-22').extras.length, 1, '周二 → 周三只多古诗');
+});
+
 t('古诗温故：全会背后推荐最久没背的（隔 7 天以上），同一首取最近一次', () => {
   const titles = POEMS.poems.map(p => p.title);
   const recs = [

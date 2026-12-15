@@ -117,6 +117,16 @@ t('古诗温故：全都会背后，首页与古诗页推荐最久没背的一�
   p.onRecite(tap({ id: POEMS.poems[0].id }));
   assert.strictEqual(p.data.poems[0].lastAgo, '今天背过');
 });
+t('首页明天预告：必做全部完成后才显示', () => {
+  child(1); // TEST_TODAY 周三
+  let home = load('pages/index/index');
+  home.onShow();
+  assert.strictEqual(home.data.tomorrow, '', '必做没做完不显示');
+  T.mustTaskIds(1, today()).forEach(id => C.upsertRecord(today(), id, 1, 3, ''));
+  home = load('pages/index/index');
+  home.onShow();
+  assert.strictEqual(home.data.tomorrow, '明天周四 · 多了 ✍️写字练字');
+});
 t('任务打卡：保存记录、提示星星并返回', () => {
   child(2);
   const p = load('pages/task-detail/task-detail');

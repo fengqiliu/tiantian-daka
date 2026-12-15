@@ -14,6 +14,7 @@ const TM = require('../../utils/timer');
 const GD = require('../../utils/guide');
 const DAILY = require('../../utils/daily');
 const UI = require('../../utils/display');
+const TMR = require('../../utils/tomorrow');
 
 Page({
   data: {
@@ -22,6 +23,7 @@ Page({
     // 孩子模式
     dateLabel: '',
     dayTag: '',
+    tomorrow: '', // 今天必做完成后显示明天预告
     greeting: '',
     nickname: '',
     gradeLabel: '',
@@ -114,6 +116,7 @@ Page({
       total: comp.total,
       pct: comp.total ? Math.round((comp.done / comp.total) * 100) : 0,
       starsToday: comp.stars + (comp.allMustDone ? 1 : 0),
+      tomorrow: comp.allMustDone ? TMR.line(TMR.preview(grade, today)) : '',
       totalStars: C.totalStars(all, grade, store.getBadges(), store.getGoals()),
       streak: C.streaks(all).current,
       reviewDue: RV.dueCount(today),

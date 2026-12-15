@@ -128,6 +128,7 @@
         <view class="muted">今日已获得 {{starsToday}} ⭐ · 连续打卡 {{streak}} 天 🔥</view>
       </view>
     </view>
+    <view wx:if="{{tomorrow}}" class="card tomorrow-card">🌙 {{tomorrow}}</view>
 
     <view wx:if="{{timing}}" class="card timing-card row" bindtap="goTiming">
       <view class="flex1">
