@@ -1,6 +1,7 @@
 // 激励体系：称号（星星等级）+ 勋章
 const store = require('./store');
 const C = require('./checkin');
+const D = require('./date');
 
 // 称号门槛（按总星星）
 const RANKS = [
@@ -72,7 +73,7 @@ function contextOf(data, today) {
     // 单元星图按需计算（延迟 require：quiz 依赖题库，只有用到时才加载）
     starMap: () => require('./quiz').starMap(quiz),
     flashFullDecks: () => require('./flashcards').summary(data.flashcards || {}).fullDecks,
-    dailyStreak: () => require('./daily').streak(quiz, today || require('./date').todayStr(), data.dailyLog || []),
+    dailyStreak: () => require('./daily').streak(quiz, today || D.todayStr(), data.dailyLog || []),
   };
 }
 
@@ -142,4 +143,15 @@ function nearest(prog) {
   return best;
 }
 
-module.exports = { RANKS, rankInfo, BADGE_DEFS, evaluate, badgeById, badgeWall, progress, nearest };
+// 按获得日期（本地日期）归组：{ 'YYYY-MM-DD': [勋章定义…] }；日历标记与单日明细用
+function byDate(badgesList) {
+  const out = {};
+  (badgesList || []).forEach(b => {
+    const def = badgeById(b && b.id);
+    const date = def ? D.dateOfTs(b.earnedAt) : '';
+    if (date) (out[date] = out[date] || []).push(def);
+  });
+  return out;
+}
+
+module.exports = { RANKS, rankInfo, BADGE_DEFS, evaluate, badgeById, badgeWall, progress, nearest, byDate };

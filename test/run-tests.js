@@ -176,6 +176,13 @@ t('勋章进度：计数类勋章的门槛只写在 goal 里，达成判定与�
   assert(!B.progress({ ...data(), redemptions: undefined }, '2026-10-08').first_redeem, '家长端没有兑换记录：不给这枚的进度');
   assert.strictEqual(B.nearest({}), null);
 });
+t('勋章按获得日期归组（本地日期）；未知勋章与缺时间的忽略', () => {
+  const at = new Date(2026, 9, 5, 21, 30).getTime(); // 本地晚上，UTC 下可能是同一天或前后一天，都按本地日期
+  const g = B.byDate([{ id: 'first_checkin', earnedAt: at }, { id: 'poem_6', earnedAt: at + 60000 }, { id: 'gone', earnedAt: at }, { id: 'streak_7' }]);
+  assert.deepStrictEqual(Object.keys(g), ['2026-10-05']);
+  assert.deepStrictEqual(g['2026-10-05'].map(b => b.id), ['first_checkin', 'poem_6']);
+  assert.deepStrictEqual(B.byDate(null), {});
+});
 t('连续 7 天 → 一周坚持王（+5 星）', () => {
   reset();
   for (let i = 0; i < 7; i++) C.upsertRecord(D.addDays('2026-10-05', i), 'habit_sleep', 1, 2, '');

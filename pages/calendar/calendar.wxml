@@ -20,6 +20,7 @@
           bindtap="onPickDay"
         >
           <text>{{cell.day}}</text>
+          <view wx:if="{{cell.badge}}" class="cell-badge">🏅</view>
         </view>
       </block>
     </view>
@@ -28,6 +29,7 @@
       <view class="lg-dot ok"></view><text class="muted">目标达成</text>
       <view class="lg-dot part"></view><text class="muted">有打卡</text>
       <view class="lg-dot"></view><text class="muted">未打卡</text>
+      <text class="muted lg-badge">🏅 得勋章</text>
     </view>
 
     <view class="cal-stats row" wx:if="{{stats}}">
@@ -50,6 +52,11 @@
       <view class="muted" wx:if="{{item.note}}">“{{item.note}}”</view>
     </view>
     <view class="dr-stars">⭐{{item.stars}}</view>
+  </view>
+
+  <view class="card db" wx:if="{{dayBadges.length}}">
+    <view class="h2">🏅 这天获得的勋章</view>
+    <view wx:for="{{dayBadges}}" wx:key="id" class="dp-row">{{item.label}}</view>
   </view>
 
   <view class="card dp" wx:if="{{dayPractice.length}}">

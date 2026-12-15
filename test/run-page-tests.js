@@ -240,6 +240,26 @@ t('日历：选中的那天显示当天练习（口算 / 小卷）；家长端�
   cal.onShow();
   assert.strictEqual(cal.data.dayPractice.length, 2, '家长端也能看到孩子当天的练习');
 });
+t('日历：拿到勋章的那天格子带 🏅，单日明细列出勋章；家长端读孩子的勋章', () => {
+  child(1);
+  C.upsertRecord(today(), 'pe_rope', 100, 3, '');
+  require('../utils/award').award(); // 第一次打卡 → 第一次的勇气
+  let cal = load('pages/calendar/calendar');
+  cal.onShow();
+  assert(cal.data.grid.find(c => c.date === today()).badge, '今天的格子带标记');
+  assert(!cal.data.grid.find(c => c.date === D.addDays(today(), -1) && c.badge), '别的天没有');
+  assert.deepStrictEqual(cal.data.dayBadges.map(b => b.label), ['🎉 第一次的勇气']);
+  cal.onPickDay(tap({ date: D.addDays(today(), -1) }));
+  assert.deepStrictEqual(cal.data.dayBadges, []);
+  const records = store.getRecordsRaw();
+  const badges = store.getBadges();
+  store.clearAll();
+  store.saveProfile({ role: 'parent', grade: 0, nickname: '妈妈', onboarded: true });
+  store.saveChildData({ role: 'child', grade: 1 }, records, badges, null, null);
+  cal = load('pages/calendar/calendar');
+  cal.onShow();
+  assert.strictEqual(cal.data.dayBadges.length, 1, '家长端也能看到');
+});
 t('补卡模式绕过日历直接打开：窗口外被拦下', () => {
   child(2);
   const p = load('pages/task-detail/task-detail');

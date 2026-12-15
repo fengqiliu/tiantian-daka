@@ -5,6 +5,7 @@ const D = require('../../utils/date');
 const CTX = require('../../utils/context');
 const MK = require('../../utils/makeup');
 const DP = require('../../utils/day-practice');
+const B = require('../../utils/badges');
 
 Page({
   data: {
@@ -18,6 +19,7 @@ Page({
     selectedLabel: '',
     dayRecords: [],
     dayPractice: [], // 当天练习：今日一练 / 口算 / 小卷 / 错题复习
+    dayBadges: [],   // 当天获得的勋章
     canNext: false,
     makeup: null, // 补打卡区：{ date, remaining, tasks[] }；不可补时为 null
   },
@@ -46,7 +48,8 @@ Page({
 
     const grid = [];
     for (let i = 0; i < m.lead; i++) grid.push({ blank: true });
-    m.cells.forEach(c => grid.push(c));
+    const badgeDays = B.byDate(s.badges);
+    m.cells.forEach(c => grid.push(badgeDays[c.date] ? { ...c, badge: true } : c));
 
     const today = D.todayStr();
     const inMonth = today.startsWith(year + '-' + (month < 10 ? '0' + month : month));
@@ -82,7 +85,7 @@ Page({
         makeup: !!r.makeup,
       };
     });
-    this.setData({ selectedLabel: date ? D.dateLabel(date) : '', dayRecords, dayPractice: DP.dayPractice(s, date), makeup: this.makeupView(s, date) });
+    this.setData({ selectedLabel: date ? D.dateLabel(date) : '', dayRecords, dayPractice: DP.dayPractice(s, date), dayBadges: (B.byDate(s.badges)[date] || []).map(b => ({ id: b.id, label: b.emoji + ' ' + b.name })), makeup: this.makeupView(s, date) });
   },
 
   // 补打卡区：仅孩子端、仅昨天/前天、有没打卡的任务时显示
