@@ -2899,6 +2899,16 @@ t('自定义任务从添加当天起出现，不追溯到过去；旧版没有 f
 
 console.log('— 学期成长报告 —');
 const TERM = require('../utils/term');
+t('回顾提醒：学期 / 假期刚结束的一周内提示看上一时段的报告；那段时间没打卡或超过一周不提示', () => {
+  const recs = [{ date: '2027-01-10', taskId: 'pe_rope' }];
+  assert.deepStrictEqual(TERM.recap(recs, '2027-01-23'), { label: '2026 学年第一学期', emoji: '📖', kind: 'term' });
+  assert(TERM.recap(recs, '2027-01-29'), '放假第 7 天仍提示');
+  assert.strictEqual(TERM.recap(recs, '2027-01-30'), null, '第 8 天不再提示');
+  assert.strictEqual(TERM.recap(recs, '2027-01-20'), null, '学期没结束不提示');
+  assert.strictEqual(TERM.recap([], '2027-01-23'), null, '上学期没打卡不提示');
+  const holiday = [{ date: '2027-02-05', taskId: 'pe_rope' }];
+  assert.deepStrictEqual(TERM.recap(holiday, '2027-02-22'), { label: '2027 寒假', emoji: '❄️', kind: 'holiday' }, '开学第一天回顾寒假');
+});
 t('periodAt：由校历推出学期与假期；暑假后是第一学期、寒假后是第二学期', () => {
   const a = TERM.periodAt('2026-09-15');
   assert.deepStrictEqual([a.kind, a.label, a.start, a.end], ['term', '2026 学年第一学期', '2026-09-01', '2027-01-22']);

@@ -129,6 +129,10 @@
       </view>
     </view>
     <view wx:if="{{tomorrow}}" class="card tomorrow-card">🌙 {{tomorrow}}</view>
+    <view wx:if="{{recap}}" class="card recap-card row" bindtap="goRecap">
+      <view class="flex1">{{recap.emoji}} {{recap.label}}结束啦，看看这{{recap.kind === 'term' ? '学期' : '个假期'}}的成长报告</view>
+      <view class="review-go">去看 ›</view>
+    </view>
 
     <view wx:if="{{timing}}" class="card timing-card row" bindtap="goTiming">
       <view class="flex1">

@@ -165,4 +165,14 @@ function termSummary(data, period, today) {
   };
 }
 
-module.exports = { periods, periodAt, prev, next, termSummary };
+// 刚结束的时段（学期或假期）回顾提醒：当前时段开始后 RECAP_DAYS 天内，且上一时段里有打卡 → { label, emoji, kind }
+const RECAP_DAYS = 7;
+function recap(records, today) {
+  const cur = periodAt(today);
+  if (today >= D.addDays(cur.start, RECAP_DAYS)) return null;
+  const p = prev(cur);
+  if (!(records || []).some(r => r && r.date >= p.start && r.date <= p.end)) return null;
+  return { label: p.label, emoji: p.emoji, kind: p.kind };
+}
+
+module.exports = { RECAP_DAYS, periods, periodAt, prev, next, termSummary, recap };

@@ -15,6 +15,7 @@ const GD = require('../../utils/guide');
 const DAILY = require('../../utils/daily');
 const UI = require('../../utils/display');
 const TMR = require('../../utils/tomorrow');
+const TERM = require('../../utils/term');
 
 Page({
   data: {
@@ -24,6 +25,7 @@ Page({
     dateLabel: '',
     dayTag: '',
     tomorrow: '', // 今天必做完成后显示明天预告
+    recap: null,  // 学期 / 假期刚结束一周内：去看上一时段的成长报告
     greeting: '',
     nickname: '',
     gradeLabel: '',
@@ -117,6 +119,7 @@ Page({
       pct: comp.total ? Math.round((comp.done / comp.total) * 100) : 0,
       starsToday: comp.stars + (comp.allMustDone ? 1 : 0),
       tomorrow: comp.allMustDone ? TMR.line(TMR.preview(grade, today)) : '',
+      recap: TERM.recap(all, today),
       totalStars: C.totalStars(all, grade, store.getBadges(), store.getGoals()),
       streak: C.streaks(all).current,
       reviewDue: RV.dueCount(today),
@@ -312,6 +315,10 @@ Page({
 
   goReview() {
     wx.navigateTo({ url: '/pages/review/review' });
+  },
+
+  goRecap() {
+    wx.navigateTo({ url: '/pages/term/term?prev=1' });
   },
 
   goGrowth() {

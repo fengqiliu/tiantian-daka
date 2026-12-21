@@ -143,3 +143,5 @@
 .task-hint { margin-top: 4rpx; font-size: 24rpx; color: #B5651D; }
 
 .tomorrow-card { font-size: 26rpx; color: #7A5A2F; background: #FFF8EC; line-height: 1.5; }
+
+.recap-card { font-size: 26rpx; color: #5A4A2F; background: #FFF1DC; }

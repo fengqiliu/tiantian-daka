@@ -127,6 +127,26 @@ t('首页明天预告：必做全部完成后才显示', () => {
   home.onShow();
   assert.strictEqual(home.data.tomorrow, '明天周四 · 多了 ✍️写字练字');
 });
+t('首页回顾提醒：放寒假头一周提示看上学期报告，点进去学期报告停在上学期', () => {
+  child(1);
+  C.upsertRecord('2027-01-10', 'pe_rope', 100, 3, '');
+  H.setToday('2027-01-24');
+  const home = load('pages/index/index');
+  home.onShow();
+  assert.strictEqual(home.data.recap.label, '2026 学年第一学期');
+  home.goRecap();
+  assert.strictEqual(ui.navs.pop(), '/pages/term/term?prev=1');
+  const term = load('pages/term/term');
+  term.onLoad({ prev: '1' });
+  assert.strictEqual(term.data.s.label, '2026 学年第一学期', '直接看上学期');
+  const plain = load('pages/term/term');
+  plain.onLoad({});
+  assert.strictEqual(plain.data.s.label, '2027 寒假', '不带参数仍看当前时段');
+  H.setToday('2027-02-03');
+  const later = load('pages/index/index');
+  later.onShow();
+  assert.strictEqual(later.data.recap, null, '过了一周不再提示');
+});
 t('任务打卡：保存记录、提示星星并返回', () => {
   child(2);
   const p = load('pages/task-detail/task-detail');

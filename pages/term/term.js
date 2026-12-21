@@ -17,8 +17,10 @@ Page({
     role: 'child',
   },
 
-  onLoad() {
-    this.period = TERM.periodAt(D.todayStr());
+  // ?prev=1：从首页「刚结束的学期 / 假期」提醒进来，直接看上一个时段
+  onLoad(options) {
+    const cur = TERM.periodAt(D.todayStr());
+    this.period = options && options.prev === '1' ? TERM.prev(cur) : cur;
     this.refresh();
   },
 
