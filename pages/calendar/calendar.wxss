@@ -1,3 +1,4 @@
+.cal { padding-top: 24rpx; }
 .cal-head { margin-bottom: 16rpx; }
 .cal-title { text-align: center; }
 .cal-nav {
@@ -69,5 +70,5 @@
 .dp-emoji { width: 56rpx; font-size: 32rpx; }
 
 .cell { position: relative; }
-.cell-badge { position: absolute; right: 2rpx; top: 0; font-size: 20rpx; line-height: 1; }
+.cell-badge { position: absolute; right: 8rpx; top: 4rpx; font-size: 20rpx; line-height: 1; }
 .lg-badge { margin-left: 16rpx; }

@@ -30,7 +30,7 @@
           </view>
         </view>
         <view class="flex1 ring-text">
-          <view class="h2">{{childDone === childTotal && childTotal > 0 ? '今天全部完成！🎉' : '今天还在努力中'}}</view>
+          <view class="h2">{{childDone === childTotal && childTotal > 0 ? '今天全部完成！🎉' : childMustDone ? '今日目标已达成 🎉' : '今天还在努力中'}}</view>
           <view class="muted">累计 ⭐ {{childStars}} · 连续打卡 {{childStreak}} 天 🔥</view>
         </view>
       </view>
@@ -124,7 +124,7 @@
         </view>
       </view>
       <view class="flex1 ring-text">
-        <view class="h2">{{done === total && total > 0 ? '全部完成，太棒啦！🎉' : '完成必做任务，达成今日目标'}}</view>
+        <view class="h2">{{done === total && total > 0 ? '全部完成，太棒啦！🎉' : mustDone ? '今日目标达成 🎉 其余随心做' : '完成必做任务，达成今日目标'}}</view>
         <view class="muted">今日已获得 {{starsToday}} ⭐ · 连续打卡 {{streak}} 天 🔥</view>
       </view>
     </view>

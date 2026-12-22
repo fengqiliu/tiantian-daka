@@ -159,7 +159,7 @@ t('勋章进度：计数类勋章的门槛只写在 goal 里，达成判定与�
   reset();
   // 每个 goal 勋章的达成判定恰好等于「数到门槛」
   B.BADGE_DEFS.filter(d => d.goal).forEach(d => {
-    const at = ctxVal => d.check({ totalRecords: ctxVal, streak: { current: ctxVal, best: 0 }, sum: () => ctxVal, redemptions: ctxVal,
+    const at = ctxVal => d.check({ totalRecords: ctxVal, streak: { current: ctxVal, best: 0 }, sum: () => ctxVal * (d.goal.unit === '小时' ? 60 : 1), redemptions: ctxVal,
       quizSessions: new Array(ctxVal).fill({}), poemCount: ctxVal, drillPerfectCount: ctxVal, reviewDays: ctxVal, dailyStreak: () => ctxVal });
     assert.deepStrictEqual([at(d.goal.target - 1), at(d.goal.target)], [false, true], d.id + ' 门槛');
   });

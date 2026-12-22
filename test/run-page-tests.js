@@ -1729,6 +1729,34 @@ t('周报：默认上周，可翻到本周、不能翻到未来', () => {
   assert.strictEqual(p.data.week.title, '周报');
 });
 
+console.log('— 页面渲染 —');
+t('预览场景：真实页面数据 + WXML 能渲染出关键内容（模板写错字段 / 标签没配对在这里就能发现）', () => {
+  const { pageHtml } = require('../scripts/preview-pages');
+  const scenes = require('../scripts/preview-scenes');
+  const expected = {
+    '首页-期末复习+明天预告': ['今日目标达成', '今天复习这些单元', '明天周三', '距离寒假还有 18 天'],
+    '首页-放假回顾': ['2026 学年第一学期结束啦'],
+    '日历': ['cell-badge', '这天获得的勋章', '当天练习'],
+    '成长': ['离「', '0/30 小时', '心愿「买一本新书」'],
+    '小铺-心愿': ['★ 我的心愿', 'sp-bar-fill'],
+    '古诗': ['今天背这首', '天前背过'],
+    '家长-首页': ['今日目标已达成', '小豆'],
+    '家长-报告': ['家长报告'],
+    '学期报告': ['2026 学年第一学期'],
+    '打卡详情': ['课外阅读', '保存打卡'],
+    '我的': ['小豆', '孩子资料'],
+    '任务管理': ['课文朗读'],
+    '小卷完成-新勋章': ['获得新勋章 💯 满分小卷'],
+  };
+  assert.deepStrictEqual(Object.keys(scenes).sort(), Object.keys(expected).sort(), '新场景要写上期望内容');
+  Object.keys(scenes).forEach(name => {
+    const { route, data } = scenes[name]();
+    const body = pageHtml(route, data).split('<page>')[1];
+    expected[name].forEach(s => assert(body.indexOf(s) > -1, name + ' 应包含「' + s + '」'));
+    assert(!/undefined|NaN|\[object Object\]/.test(body), name + ' 出现 undefined / NaN：' + (body.match(/.{30}(undefined|NaN|\[object Object\]).{20}/) || [''])[0]);
+  });
+});
+
 chain.then(() => {
   console.log('\n页面流程全部通过：' + passed + ' 项 ✓');
 }).catch(e => {

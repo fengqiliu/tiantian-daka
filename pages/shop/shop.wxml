@@ -24,7 +24,7 @@
     <text class="muted" wx:if="{{manage}}">管理模式</text>
   </view>
 
-  <view class="card sp-reward" wx:for="{{rewards}}" wx:key="id" wx:for-item="r">
+  <view class="card sp-reward row" wx:for="{{rewards}}" wx:key="id" wx:for-item="r">
     <view class="sp-emoji">{{r.emoji}}</view>
     <view class="flex1">
       <view class="sp-name">{{r.name}}</view>

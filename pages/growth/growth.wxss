@@ -1,3 +1,4 @@
+.gr { padding-top: 24rpx; }
 .gr-rank { padding: 32rpx; }
 .gr-rank-name { font-size: 44rpx; font-weight: 700; margin-top: 4rpx; }
 .gr-star-total { font-size: 44rpx; font-weight: 700; color: #FF8A00; }
@@ -69,7 +70,7 @@
 .tr-label { font-size: 20rpx; }
 .tr-tip { font-size: 22rpx; margin-top: 12rpx; }
 
-.badge-prog { margin-top: 8rpx; }
+.badge-prog { margin: 8rpx 16rpx 0; }
 .badge-bar { height: 10rpx; border-radius: 5rpx; background: #F1EBDD; overflow: hidden; }
 .badge-bar-fill { height: 100%; border-radius: 5rpx; background: #FF8A00; }
 .badge-prog-text { text-align: center; font-size: 20rpx; color: #B4884F; margin-top: 4rpx; }

@@ -5,8 +5,11 @@
 //    —— 微信里绑定了不存在的方法只会在点击时打一行警告，界面毫无反应，很难发现
 // 3. JS 里 navigateTo / redirectTo / switchTab / reLaunch 的目标页面都在 app.json 中
 // 4. usingComponents 引用的组件存在
+// 5. WXML 标签配对、{{}} 表达式可解析；用了 flex1 的元素，父元素必须是 flex 容器（否则布局不生效，会竖着堆叠）
 const fs = require('fs');
 const path = require('path');
+
+const { parse } = require('./preview-pages');
 
 const root = path.join(__dirname, '..');
 const app = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
@@ -43,6 +46,30 @@ function handlersIn(wxml) {
   return out;
 }
 
+// display:flex 的类名（选择器最后一段）
+const appWxss = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
+function flexClasses(wxss) {
+  const out = new Set();
+  for (const m of (appWxss + wxss).matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    if (/display:\s*flex/.test(m[2])) m[1].split(',').forEach(s => out.add(s.trim().split(/\s+/).pop().split('.').filter(Boolean).pop()));
+  }
+  return out;
+}
+function checkTree(id, tree, flex) {
+  (function walk(n, parent) {
+    Object.values(n.attrs || {}).concat(n.text || []).forEach(v => {
+      for (const m of String(v).matchAll(/\{\{([\s\S]*?)\}\}/g)) {
+        try { new Function('return (' + m[1] + ')'); } catch (e) { errors.push(id + '.wxml：表达式语法错误 ' + m[0]); }
+      }
+    });
+    if (/\bflex1\b/.test((n.attrs || {}).class || '') && parent) {
+      const cls = (parent.attrs.class || '').replace(/\{\{.*?\}\}/g, ' ').split(/\s+/).filter(Boolean);
+      if (!cls.some(x => flex.has(x))) errors.push(id + '.wxml：flex1 的父元素不是 flex 容器 class="' + cls.join(' ') + '"（加上 row）');
+    }
+    (n.children || []).forEach(x => walk(x, n.tag === 'block' ? parent : n));
+  })(tree, null);
+}
+
 const units = app.pages.map(p => ({ id: p, base: path.join(root, p) }));
 if (app.tabBar && app.tabBar.custom) units.push({ id: 'custom-tab-bar/index', base: path.join(root, 'custom-tab-bar/index') });
 
@@ -72,6 +99,13 @@ units.forEach(u => {
       errors.push(u.id + '.wxml:' + h.line + '：bind' + h.event + '="' + h.name + '" 在 JS 中没有这个方法');
     }
   });
+
+  try {
+    const wxss = fs.existsSync(u.base + '.wxss') ? fs.readFileSync(u.base + '.wxss', 'utf8') : '';
+    checkTree(u.id, parse(wxml), flexClasses(wxss));
+  } catch (e) {
+    errors.push(u.id + '.wxml：' + e.message);
+  }
 
   const js = fs.readFileSync(u.base + '.js', 'utf8');
   const navRe = /(?:navigateTo|redirectTo|switchTab|reLaunch)\(\{\s*url:\s*['"`]\/([a-z0-9/_-]+)/g;
