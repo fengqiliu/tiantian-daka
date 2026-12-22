@@ -145,3 +145,6 @@
 .tomorrow-card { font-size: 26rpx; color: #7A5A2F; background: #FFF8EC; line-height: 1.5; }
 
 .recap-card { font-size: 26rpx; color: #5A4A2F; background: #FFF1DC; }
+
+.plan-row { padding: 16rpx 0; border-top: 1rpx solid #F3EDE2; font-size: 28rpx; margin-top: 12rpx; }
+.plan-go { color: #FF8A00; font-size: 26rpx; }

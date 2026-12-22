@@ -35,6 +35,7 @@ utils 内部按依赖深度大致分层（越往下越基础，`node scripts/che
 | 每日任务清单、必做项 | `utils/tasks.js`（`generateDailyTasks` / `mustTaskIds`） | 首页、日历、补卡、云函数 dailyRemind / weeklyReport |
 | 星星总数 | `utils/checkin.js` `totalStars` | 首页、成长、我的、小铺、报告 |
 | 单元掌握度、最薄弱单元 | `utils/mastery.js` | 单元星图、家长报告、周报「需关注」、今日一练、学期报告、周报推送云函数 |
+| 期末复习计划、冲刺卷轮到哪科 | `utils/exam-plan.js`（掌握度取自 `mastery.js`） | 首页倒计时卡、小卷页 |
 | 勋章条件与进度 | `utils/badges.js` `BADGE_DEFS`（计数类门槛写在 `goal`，判定与进度同源） | 成长页勋章墙、`award.js` |
 | 勋章发放 + 通知家长 | `utils/award.js` `award()` | 所有会改变勋章条件的页面动作 |
 | 古诗打卡 note 格式 | `utils/poems.js`（`appendNote` / `titlesIn`） | 古诗页、首页推荐 |

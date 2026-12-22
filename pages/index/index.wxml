@@ -201,12 +201,23 @@
       <view class="task-emoji" style="background: #E8F1FF;">🏁</view>
       <view class="flex1 task-info">
         <view class="task-name">{{exam.emoji}} {{exam.title}}</view>
-        <view class="muted">{{exam.done ? '今天的期末冲刺完成啦，明天继续' : '期末复习：做一份期末冲刺卷，看看哪个单元还要再练'}}</view>
+        <view class="muted">{{exam.done ? '今天的期末冲刺完成啦，明天继续' : '期末复习：做一份' + exam.subjectName + '冲刺卷，看看哪个单元还要再练'}}</view>
       </view>
       <view class="task-right">
         <view wx:if="{{!exam.done}}" class="review-go">去冲刺</view>
         <text wx:else class="task-stars">✓</text>
       </view>
+    </view>
+    <view wx:if="{{exam}}" class="card">
+      <view class="row">
+        <view class="flex1 task-name">📋 今天复习这些单元</view>
+        <text class="muted">已过 {{exam.plan.reviewed}}/{{exam.plan.total}}</text>
+      </view>
+      <view wx:for="{{exam.plan.today}}" wx:key="name" class="plan-row row" data-subject="{{item.subject}}" data-unit="{{item.unit}}" bindtap="goPlanUnit">
+        <view class="flex1">{{item.name}}<text wx:if="{{item.status === 'practice'}}" class="muted"> 💪 再练练</text></view>
+        <text class="{{item.done ? 'task-stars' : 'plan-go'}}">{{item.done ? '✓' : '去练 ›'}}</text>
+      </view>
+      <view wx:if="{{!exam.plan.today.length}}" class="muted plan-row">全部单元都过了一遍，真棒！🎉</view>
     </view>
 
     <view wx:if="{{reviewDue > 0 || reviewDone}}" class="card task-card row {{reviewDue ? '' : 'task-done'}}" bindtap="goReview">

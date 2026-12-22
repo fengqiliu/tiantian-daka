@@ -1721,6 +1721,37 @@ t('明天预告：轮换任务、周末、放假与开学都说清楚，必做�
   assert.strictEqual(TMR.preview(1, '2026-12-22').extras.length, 1, '周二 → 周三只多古诗');
 });
 
+t('期末复习计划：薄弱单元优先、各科轮流、当天不变；按计划做放假前一周过完全册，之后只补薄弱单元', () => {
+  const EXAM = require('../utils/exam-plan');
+  const CAL = require('../utils/calendar-config');
+  const at = d => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), 18).getTime();
+  const run = (hist, d) => EXAM.plan(hist, d, CAL.examCountdown(d, 21), 21);
+  // 窗口之前练过且薄弱的排最前；窗口前的练习不算「复习过」
+  const old = [{ subject: 'english', at: at('2026-11-10'), units: [{ unit: 4, total: 10, correct: 5 }] }];
+  const first = run(old, '2027-01-02');
+  assert.deepStrictEqual([first.today[0].name, first.today[0].status, first.reviewed, first.total], ['英语第4单元', 'practice', 0, 22]);
+  let hist = [];
+  let finished = '';
+  for (let d = '2027-01-02'; d < '2027-01-23'; d = D.addDays(d, 1)) {
+    const p = run(hist, d);
+    assert(p.today.length <= EXAM.MAX_PER_DAY);
+    p.today.forEach(u => hist.unshift({ subject: u.subject, at: at(d), units: [{ unit: u.unit, total: 10, correct: 9 }] }));
+    const after = run(hist, d);
+    assert.deepStrictEqual(after.today.map(u => u.name), p.today.map(u => u.name), d + ' 当天清单不因做题改变');
+    assert(after.today.every(u => u.done));
+    if (!finished && after.reviewed === after.total) finished = d;
+  }
+  assert(finished && finished <= '2027-01-16', '放假前一周过完：' + finished);
+  assert.deepStrictEqual(run(hist, '2027-01-20').today, [], '都掌握了不再安排');
+  hist = hist.map(h => (h.subject === 'math' && h.units[0].unit === 5 ? { ...h, units: [{ unit: 5, total: 10, correct: 4 }] } : h));
+  assert.deepStrictEqual(run(hist, '2027-01-20').today.map(u => [u.name, u.done]), [['数学第5单元', false]], '过完一遍后只补薄弱的');
+  // 中途才开始：每天最多 3 个
+  assert.strictEqual(run([], '2027-01-18').today.length, 3);
+  assert.strictEqual(EXAM.sprintSubject([]), 'math');
+  assert.strictEqual(EXAM.sprintSubject([{ subject: 'math', sprint: true, at: 5 }, { subject: 'chinese', sprint: true, at: 3 }]), 'english');
+  assert.strictEqual(EXAM.sprintSubject(['math', 'chinese', 'english'].map((s, i) => ({ subject: s, sprint: true, at: 9 - i }))), 'english');
+});
+
 t('古诗温故：全会背后推荐最久没背的（隔 7 天以上），同一首取最近一次', () => {
   const titles = POEMS.poems.map(p => p.title);
   const recs = [

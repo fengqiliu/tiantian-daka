@@ -16,6 +16,8 @@ const DAILY = require('../../utils/daily');
 const UI = require('../../utils/display');
 const TMR = require('../../utils/tomorrow');
 const TERM = require('../../utils/term');
+const EXAM = require('../../utils/exam-plan');
+const SUBJ = require('../../utils/subjects');
 
 Page({
   data: {
@@ -137,7 +139,10 @@ Page({
   examView(tasks, records, today) {
     const cd = CAL.examCountdown(today, T.sprintDays() || undefined);
     if (!cd || !tasks.some(t => t.id === 'exam_sprint')) return null;
+    const history = store.getQuizHistory();
     return {
+      subjectName: SUBJ.nameOf(EXAM.sprintSubject(history)),
+      plan: EXAM.plan(history, today, cd, T.sprintDays()),
       title: '距离' + cd.name + '还有 ' + cd.daysLeft + ' 天',
       emoji: cd.emoji,
       done: records.some(r => r.taskId === 'exam_sprint'),
@@ -204,6 +209,12 @@ Page({
 
   goSprint() {
     wx.navigateTo({ url: '/pages/quiz/quiz?mode=sprint' });
+  },
+
+  // 复习计划里点一个单元：直接开这个单元的小卷
+  goPlanUnit(e) {
+    const { subject, unit } = e.currentTarget.dataset;
+    wx.navigateTo({ url: '/pages/quiz/quiz?subject=' + subject + '&unit=' + unit });
   },
 
   // 进行中的计时（首页只在打开时刷新，精确读秒在任务页）

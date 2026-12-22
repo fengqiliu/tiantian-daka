@@ -710,7 +710,7 @@ t('任务管理：家长改冲刺窗口，首页倒计时按新窗口显示；�
   assert.strictEqual(tm.data.sprintDays, 28);
   home = load('pages/index/index');
   home.onShow();
-  assert.deepStrictEqual(home.data.exam, { title: '距离寒假还有 26 天', emoji: '❄️', done: false });
+  assert.deepStrictEqual([home.data.exam.title, home.data.exam.emoji, home.data.exam.done], ['距离寒假还有 26 天', '❄️', false]);
   tm.onSprintDays(tap({ days: 0 }));
   assert.strictEqual(store.getTaskOverrides().sprintDays, 0);
   home = load('pages/index/index');
@@ -723,7 +723,8 @@ t('期末倒计时：一年级寒假前首页出倒计时卡，做完冲刺卷�
   child(1);
   let home = load('pages/index/index');
   home.onShow();
-  assert.deepStrictEqual(home.data.exam, { title: '距离寒假还有 11 天', emoji: '❄️', done: false });
+  assert.deepStrictEqual([home.data.exam.title, home.data.exam.emoji, home.data.exam.done], ['距离寒假还有 11 天', '❄️', false]);
+  assert.strictEqual(home.data.exam.subjectName, '数学');
   home.goSprint();
   assert.strictEqual(ui.navs.pop(), '/pages/quiz/quiz?mode=sprint');
   const p = load('pages/quiz/quiz');
@@ -739,10 +740,34 @@ t('期末倒计时：一年级寒假前首页出倒计时卡，做完冲刺卷�
   home = load('pages/index/index');
   home.onShow();
   assert.strictEqual(home.data.exam.done, true);
+  assert.strictEqual(home.data.exam.subjectName, '语文', '数学冲刺过，下次轮到语文');
+  const next = load('pages/quiz/quiz');
+  next.onLoad({ mode: 'sprint' });
+  assert.strictEqual(next.data.selected, 'chinese', '冲刺卷三科轮流，不再永远是数学');
   H.setToday('2026-11-10');
   home = load('pages/index/index');
   home.onShow();
   assert.strictEqual(home.data.exam, null, '窗口外不显示');
+});
+t('期末复习计划：首页列出今天的单元，点进去直达该单元小卷，做完打勾且当天清单不变', () => {
+  H.setToday('2027-01-02');
+  child(1);
+  let home = load('pages/index/index');
+  home.onShow();
+  const names = home.data.exam.plan.today.map(u => u.name);
+  assert.deepStrictEqual(names, ['数学第2单元', '语文第1单元']);
+  home.goPlanUnit(tap({ subject: 'math', unit: 2 }));
+  assert.strictEqual(ui.navs.pop(), '/pages/quiz/quiz?subject=math&unit=2');
+  const p = load('pages/quiz/quiz');
+  p.onLoad({ subject: 'math', unit: '2' });
+  while (p.data.phase === 'play') {
+    const c = p.data.cards[p.data.idx];
+    if (c.type === 'multi') { c.answerSet.forEach(i => p.onOption(tap({ index: i }))); p.onMultiSubmit(); } else p.onOption(tap({ index: c.answerIndex }));
+  }
+  home = load('pages/index/index');
+  home.onShow();
+  assert.deepStrictEqual(home.data.exam.plan.today.map(u => [u.name, u.done]), [['数学第2单元', true], ['语文第1单元', false]]);
+  assert.strictEqual(home.data.exam.plan.reviewed, 1);
 });
 t('口算答错进位加：显示凑十提示', () => {
   child(1);

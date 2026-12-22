@@ -4,6 +4,7 @@ const QZ = require('../../utils/quiz');
 const T = require('../../utils/tasks');
 const C = require('../../utils/checkin');
 const AWARD = require('../../utils/award');
+const EXAM = require('../../utils/exam-plan');
 const cloud = require('../../utils/cloud');
 
 const SPRINT_SIZE = 20;
@@ -43,7 +44,8 @@ Page({
     const o = options || {};
     this.setData({ big: UI.bigFont() });
     this.date = D.todayStr();
-    const subject = SUBJECT_META[o.subject] ? o.subject : this.data.selected;
+    // 冲刺卷没指定科目时三科轮流（最久没冲刺的一科），此前从首页进来永远是数学
+    const subject = SUBJECT_META[o.subject] ? o.subject : o.mode === 'sprint' ? EXAM.sprintSubject(QZ.getHistory()) : this.data.selected;
     const unit = Number(o.unit) || 0;
     this.assignId = o.assign || ''; // 家长布置的练习：做完回报结果
     this.setData({
