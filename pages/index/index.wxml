@@ -47,6 +47,16 @@
 
       <view class="card muted child-daily" wx:if="{{childDaily}}">{{childDaily}}</view>
 
+      <view class="card goal-card" wx:if="{{childExam}}">
+        <view class="row">
+          <view class="h2 flex1">📋 期末复习</view>
+          <text class="muted">{{childExam.title}}</text>
+        </view>
+        <view class="goal-track"><view class="goal-in {{childExam.pct === 100 ? 'done' : ''}}" style="width: {{childExam.pct}}%;"></view></view>
+        <view class="muted">已过 {{childExam.reviewed}}/{{childExam.total}} 个单元{{childExam.sprintDone ? ' · 今天做了冲刺卷 ✓' : ''}}</view>
+        <view class="muted">{{childExam.line}}</view>
+      </view>
+
       <view class="card goal-card" wx:if="{{childGoal}}">
         <view class="row">
           <view class="h2 flex1">🎯 孩子的本周目标 · {{childGoal.emoji}} {{childGoal.label}}</view>

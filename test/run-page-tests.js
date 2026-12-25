@@ -769,6 +769,24 @@ t('期末复习计划：首页列出今天的单元，点进去直达该单元�
   assert.deepStrictEqual(home.data.exam.plan.today.map(u => [u.name, u.done]), [['数学第2单元', true], ['语文第1单元', false]]);
   assert.strictEqual(home.data.exam.plan.reviewed, 1);
 });
+t('家长首页：期末倒计时期间显示孩子的复习进度；窗口外、非一年级不显示', () => {
+  const at = d => new Date(d + 'T18:00:00').getTime();
+  const quiz = [{ subject: 'math', at: at('2027-01-02'), total: 10, correct: 9, units: [{ unit: 2, total: 10, correct: 9 }] }];
+  const open = (date, grade) => {
+    store.clearAll();
+    H.setToday(date);
+    cloud.init('test-env');
+    store.saveProfile({ role: 'parent', grade: 0, nickname: '妈妈', onboarded: true });
+    store.saveChildData({ role: 'child', grade, nickname: '小豆' }, [], [], { quiz }, null, null);
+    const home = load('pages/index/index');
+    home.onShow();
+    return home.data.childExam;
+  };
+  const e = open('2027-01-02', 1);
+  assert.deepStrictEqual([e.title, e.reviewed, e.total, e.line], ['❄️ 距离寒假还有 21 天', 1, 22, '今天：数学第2单元 ✓、语文第1单元（还没练）']);
+  assert.strictEqual(open('2026-12-20', 1), null);
+  assert.strictEqual(open('2027-01-02', 3), null);
+});
 t('口算答错进位加：显示凑十提示', () => {
   child(1);
   const p = load('pages/math-drill/math-drill');
@@ -1740,7 +1758,16 @@ t('预览场景：真实页面数据 + WXML 能渲染出关键内容（模板写
     '成长': ['离「', '0/30 小时', '心愿「买一本新书」'],
     '小铺-心愿': ['★ 我的心愿', 'sp-bar-fill'],
     '古诗': ['今天背这首', '天前背过'],
-    '家长-首页': ['今日目标已达成', '小豆'],
+    '家长-首页': ['今日目标已达成', '小豆', '期末复习', '已过 1/22 个单元'],
+    '家长-留言': ['给孩子留言', '发送给孩子'],
+    '引导': ['你在读几年级'],
+    '错题本': ['口算错题（1）', '小卷错题（3）', '只练这组'],
+    '错题复习': ['第 1/4 题'],
+    '记忆卡-牌组': ['已掌握 0/26'],
+    '记忆卡-翻卡': ['点卡片看答案'],
+    '口算': ['第 1/20 题'],
+    '跟读': ['Good morning.', 'Unit 6'],
+    '小卷-答题': ['第 1/10 题'],
     '家长-报告': ['家长报告'],
     '学期报告': ['2026 学年第一学期'],
     '打卡详情': ['课外阅读', '保存打卡'],

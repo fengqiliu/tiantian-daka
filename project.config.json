@@ -36,6 +36,7 @@
       { "type": "folder", "value": "scripts" },
       { "type": "folder", "value": "docs" },
       { "type": "folder", "value": "design" },
+      { "type": "file", "value": "preview.html" },
       { "type": "file", "value": "README.md" },
       { "type": "file", "value": "CHANGELOG.md" },
       { "type": "file", "value": "LICENSE" }

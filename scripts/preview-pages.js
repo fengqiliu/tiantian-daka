@@ -94,7 +94,7 @@ function renderNode(n, scope) {
   return out + '>' + renderList(n.children, scope) + '</' + n.tag + '>';
 }
 
-const BASE = 'body{margin:0}page,view,scroll-view{display:block}text{white-space:pre-wrap}:where(input:not([type])){border:0;background:none;font:inherit;display:block;width:100%;box-sizing:border-box}*{-webkit-tap-highlight-color:transparent}';
+const BASE = 'body{margin:0}page,view,scroll-view{display:block}text{white-space:pre-wrap}:where(input:not([type])){border:0;background:none;font:inherit;display:block;width:100%;box-sizing:border-box}:where(textarea){border:0;resize:none}*{-webkit-tap-highlight-color:transparent}';
 const read = rel => (fs.existsSync(path.join(ROOT, rel)) ? fs.readFileSync(path.join(ROOT, rel), 'utf8') : '');
 
 // 一个页面 → 完整 HTML（route 如 pages/index/index）

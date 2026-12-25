@@ -21,7 +21,7 @@
   50% { opacity: 0.55; }
 }
 
-.ra-units { display: flex; flex-wrap: wrap; gap: 14rpx; margin: 0 0 20rpx; }
+.ra-units { display: flex; flex-wrap: wrap; gap: 14rpx; margin: 0 32rpx 20rpx; }
 .ra-unit {
   background: #F7F2E8;
   border-radius: 999rpx;

@@ -9,6 +9,7 @@ const cloud = require('../utils/cloud');
 const AWARD = require('../utils/award');
 const AR = require('../utils/arithmetic');
 const QZ = require('../utils/quiz');
+const FC = require('../utils/flashcards');
 
 const tap = dataset => ({ currentTarget: { dataset } });
 
@@ -31,6 +32,12 @@ function seed(today) {
   }
   H.setToday(today);
 }
+// 几道口算、小卷错题
+function seedWrong() {
+  AR.buildSession('add20carry', 1, () => 0.3).forEach(p => AR.markResult(p, false, 'add20carry'));
+  ['math', 'chinese', 'english'].forEach(s => QZ.markResult(QZ.poolFor(s)[3], false));
+}
+
 // 换成家长手机：孩子的数据作为同步缓存
 function asParent() {
   const s = { records: store.getRecordsRaw(), badges: store.getBadges(), quiz: store.getQuizHistory(), drill: store.getDrillHistory() };
@@ -55,6 +62,15 @@ module.exports = {
   '打卡详情': () => { seed('2027-01-05'); return open('pages/task-detail/task-detail', p => p.onLoad({ taskId: 'chinese_reading_ext', date: '2027-01-05' })); },
   '我的': () => { seed('2027-01-05'); return open('pages/profile/profile', show); },
   '任务管理': () => { seed('2027-01-05'); return open('pages/tasks-manage/tasks-manage', p => p.onLoad()); },
+  '引导': () => { store.clearAll(); H.resetUI(); return open('pages/onboarding/onboarding', p => p.pickRole(tap({ role: 'child' }))); },
+  '错题本': () => { seed('2027-01-05'); seedWrong(); return open('pages/wrong-book/wrong-book', p => { if (p.onLoad) p.onLoad({}); p.onShow(); }); },
+  '错题复习': () => { seed('2027-01-05'); seedWrong(); H.setToday('2027-01-08'); return open('pages/review/review', p => { p.onLoad({}); p.start(); }); },
+  '记忆卡-牌组': () => { seed('2027-01-05'); return open('pages/flashcards/flashcards', p => { p.onLoad({}); p.onShow(); }); },
+  '记忆卡-翻卡': () => { seed('2027-01-05'); return open('pages/flashcards/flashcards', p => { p.onLoad({}); p.onStart(tap({ id: FC.DECKS[0].id })); }); },
+  '口算': () => { seed('2027-01-05'); return open('pages/math-drill/math-drill', p => p.onLoad()); },
+  '跟读': () => { seed('2027-01-05'); return open('pages/read-aloud/read-aloud', p => p.onLoad()); },
+  '小卷-答题': () => { seed('2027-01-05'); return open('pages/quiz/quiz', p => p.onLoad({ subject: 'chinese', unit: '3' })); },
+  '家长-留言': () => { seed('2027-01-05'); asParent(); return open('pages/cheer/cheer', p => p.onLoad({})); },
   '小卷完成-新勋章': () => {
     seed('2027-01-05');
     return open('pages/quiz/quiz', p => {

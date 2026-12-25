@@ -20,3 +20,6 @@ node_modules/
 content/exams/pdf/*.docx
 content/exams/pdf/26新*.pdf
 content/exams/pdf/【*】*.pdf
+
+# 页面样式预览输出（scripts/preview-pages.js）
+preview.html

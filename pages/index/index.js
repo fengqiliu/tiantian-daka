@@ -43,6 +43,7 @@ Page({
     guide: null, // 首次使用引导卡片
     daily: null, // 今日一练卡片
     childDaily: '', // 家长首页：孩子今日一练
+    childExam: null, // 家长首页：期末倒计时期间孩子的复习进度
     assignment: null, // 家长布置的练习（孩子首页）
     reviewDone: false,
     cheer: null, // { cheer, unread }：家长留言横幅
@@ -130,17 +131,16 @@ Page({
       cheer: CHEER.banner(store.getCheers()),
       goal: this.goalView(store.getGoals(), goalData, today),
       timing: this.timingView(),
-      exam: this.examView(tasks, records, today),
+      exam: this.examView(tasks, records, today, store.getQuizHistory()),
       daily: grade === 1 ? this.dailyView() : null,
       assignment: this.assignmentView(),
     });
   },
 
   // 期末倒计时卡：今日清单里有「期末冲刺」（一年级、放假前 3 周）时显示
-  examView(tasks, records, today) {
+  examView(tasks, records, today, history) {
     const cd = CAL.examCountdown(today, T.sprintDays() || undefined);
     if (!cd || !tasks.some(t => t.id === 'exam_sprint')) return null;
-    const history = store.getQuizHistory();
     return {
       subjectName: SUBJ.nameOf(EXAM.sprintSubject(history)),
       plan: EXAM.plan(history, today, cd, T.sprintDays()),
@@ -367,6 +367,9 @@ Page({
       weekStrip.push({ label: '周' + D.WEEK_CN[D.dayOfWeek(date)], state });
     }
 
+    const todayRecords = records.filter(r => r.date === today);
+    const exam = this.examView(tasks, todayRecords, today, s.quizHistory);
+
     this.setData({
       bound: true,
       cloudOff: false,
@@ -383,6 +386,16 @@ Page({
       weekly: this.buildWeekly(s, today),
       childGoal: this.goalView(s.goals, { records, grade, reviewLog: s.reviewLog }, today),
       childDaily: grade === 1 ? this.childDailyLine(s.quizHistory, today, s.dailyLog) : '',
+      childExam: exam ? {
+        title: exam.emoji + ' ' + exam.title,
+        reviewed: exam.plan.reviewed,
+        total: exam.plan.total,
+        pct: Math.round((exam.plan.reviewed / exam.plan.total) * 100),
+        line: exam.plan.today.length
+          ? '今天：' + exam.plan.today.map(u => u.name + (u.done ? ' ✓' : '（还没练）')).join('、')
+          : '全部单元都过了一遍 🎉',
+        sprintDone: exam.done,
+      } : null,
     });
 
     // 孩子最近一次回复（家长发出的留言列表；节流 1 分钟，失败保持原样）

@@ -6,6 +6,7 @@
 .fc-track { height: 14rpx; background: #F7F2E8; border-radius: 999rpx; overflow: hidden; margin-bottom: 6rpx; }
 .fc-track-in { height: 100%; background: linear-gradient(90deg, #FFB25A, #FF8A00); border-radius: 999rpx; min-width: 6rpx; }
 .fc-start {
+  margin-left: 24rpx;
   color: #FF8A00; font-weight: 600; font-size: 27rpx;
   border: 2rpx solid #FFD9A8; border-radius: 999rpx; padding: 10rpx 26rpx;
 }
